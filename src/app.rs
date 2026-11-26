@@ -113,11 +113,11 @@ pub fn make_app<
     router = router.route(
         "/remote.php/dav",
         options(async || {
-            let mut resp = Response::builder().status(StatusCode::OK);
-            resp.headers_mut()
-                .expect("this always works")
-                .insert("DAV", HeaderValue::from_static("1"));
-            resp.body(Body::empty()).expect("empty body always works")
+            Response::builder()
+                .status(StatusCode::OK)
+                .header("DAV", HeaderValue::from_static("1"))
+                .body(Body::empty())
+                .expect("empty body always works")
         }),
     );
 
