@@ -1,0 +1,28 @@
+{% extends "layouts/default.html" %}
+{% block content %}
+<h1>Calendar share created</h1>
+<p>Copy this link now. It cannot be shown again. Anyone with the link can read the calendar.</p>
+<p>Subscription URL</p>
+<div class="share-url-row">
+  <code id="share-url" class="share-url">{{ path }}</code>
+  <button id="copy-share-url" type="button" hidden>Copy</button>
+</div>
+<p id="copy-share-status" role="status" aria-live="polite"></p>
+<script>
+  const field = document.getElementById("share-url");
+  const copyButton = document.getElementById("copy-share-url");
+  const copyStatus = document.getElementById("copy-share-status");
+  field.textContent = window.location.origin + field.textContent;
+  copyButton.hidden = false;
+  copyButton.addEventListener("click", async () => {
+    try {
+      if (!navigator.clipboard) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(field.textContent);
+      copyStatus.textContent = "Link copied to clipboard.";
+    } catch (error) {
+      copyStatus.textContent = "Could not copy the link. Select it and copy it manually.";
+    }
+  });
+</script>
+<p><a href="{{ return_path }}">Return to calendar</a></p>
+{% endblock %}

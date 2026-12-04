@@ -13,11 +13,12 @@ use rustical_caldav::{CalDavConfig, caldav_router};
 use rustical_carddav::carddav_router;
 use rustical_dav_push::DavPushStore;
 use rustical_frontend::nextcloud_login::nextcloud_login_router;
-use rustical_frontend::{FrontendConfig, frontend_router};
+use rustical_frontend::{FrontendConfig, frontend_router, share_router};
 use rustical_oidc::OidcConfig;
 use rustical_store::auth::AuthenticationProvider;
 use rustical_store::{
-    AddressbookStore, CalendarStore, CombinedCalendarStore, PrefixedCalendarStore,
+    AddressbookStore, CalendarShareStore, CalendarStore, CombinedCalendarStore,
+    PrefixedCalendarStore,
 };
 use std::sync::Arc;
 use std::time::Duration;
@@ -29,6 +30,33 @@ use tower_sessions::{Expiry, MemoryStore, SessionManagerLayer};
 use tracing::Span;
 use tracing::field::display;
 
+fn safe_trace_uri(request: &Request) -> String {
+    if request.uri().path().starts_with("/calendar-share/") {
+        "/calendar-share/[redacted]".to_owned()
+    } else {
+        request.uri().to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn share_urls_are_redacted_from_traces() {
+        let request = Request::builder()
+            .uri("/calendar-share/secret.ics?extra=secret")
+            .body(Body::empty())
+            .unwrap();
+        assert_eq!(safe_trace_uri(&request), "/calendar-share/[redacted]");
+        let request = Request::builder()
+            .uri("/caldav/test")
+            .body(Body::empty())
+            .unwrap();
+        assert_eq!(safe_trace_uri(&request), "/caldav/test");
+    }
+}
+
 #[allow(
     clippy::too_many_arguments,
     clippy::too_many_lines,
@@ -38,10 +66,12 @@ use tracing::field::display;
 pub fn make_app<
     AS: AddressbookStore + PrefixedCalendarStore,
     CS: CalendarStore,
+    SS: CalendarShareStore,
     DP: DavPushStore,
 >(
     addr_store: Arc<AS>,
     cal_store: Arc<CS>,
+    share_store: Arc<SS>,
     dav_push_store: Arc<DP>,
     auth_provider: Arc<impl AuthenticationProvider>,
     frontend_config: FrontendConfig,
@@ -61,6 +91,10 @@ pub fn make_app<
     let mut router = Router::new()
         // endpoint to be used by healthcheck to see if rustical is online
         .route("/ping", axum::routing::get(async || "Pong!"))
+        .merge(share_router(
+            combined_cal_store.clone(),
+            share_store.clone(),
+        ))
         .merge(caldav_router(
             "/caldav",
             auth_provider.clone(),
@@ -128,6 +162,7 @@ pub fn make_app<
             auth_provider.clone(),
             combined_cal_store,
             addr_store,
+            share_store,
             frontend_config,
             oidc_config,
         ));
@@ -165,14 +200,14 @@ pub fn make_app<
                         otel.name = tracing::field::display(format!(
                             "{} {}",
                             request.method(),
-                            request.uri()
+                            safe_trace_uri(request)
                         )),
                         ua = tracing::field::Empty,
                     )
                 })
                 .on_request(|req: &Request, span: &Span| {
                     span.record("method", display(req.method()));
-                    span.record("path", display(req.uri()));
+                    span.record("path", display(safe_trace_uri(req)));
                     if let Some(ua) = req.headers().typed_get::<UserAgent>() {
                         span.record("ua", display(ua));
                     }
