@@ -54,6 +54,12 @@ impl AddressObject {
     }
 
     #[must_use]
+    pub fn serialise(&self, _content_type: &str, _version: &str) -> String {
+        // TODO: Check content_type, support vCard conversion
+        self.get_vcf().to_owned()
+    }
+
+    #[must_use]
     pub fn get_vcf(&self) -> &str {
         self.vcf.get_or_init(|| self.inner.generate_string())
     }
