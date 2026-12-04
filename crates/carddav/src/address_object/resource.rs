@@ -3,7 +3,7 @@ use std::borrow::Cow;
 use crate::{
     Error,
     address_object::{
-        AddressObjectProp, AddressObjectPropName, AddressObjectPropWrapper,
+        AddressData, AddressObjectProp, AddressObjectPropName, AddressObjectPropWrapper,
         AddressObjectPropWrapperName,
     },
 };
@@ -57,8 +57,11 @@ impl Resource for AddressObjectResource {
                     AddressObjectPropName::Getetag => {
                         AddressObjectProp::Getetag(self.object.get_etag())
                     }
-                    AddressObjectPropName::AddressData => {
-                        AddressObjectProp::AddressData(self.object.get_vcf().to_owned())
+                    AddressObjectPropName::AddressData(AddressData {
+                        content_type,
+                        version,
+                    }) => {
+                        AddressObjectProp::AddressData(self.object.serialise(content_type, version))
                     }
                     AddressObjectPropName::Getcontenttype => {
                         AddressObjectProp::Getcontenttype("text/vcard;charset=utf-8")

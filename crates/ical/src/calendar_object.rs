@@ -118,6 +118,12 @@ impl CalendarObject {
     }
 
     #[must_use]
+    pub fn serialise(&self, _content_type: &str, _version: &str) -> String {
+        // TODO: Check content_type, support vCard conversion
+        self.get_ics().to_owned()
+    }
+
+    #[must_use]
     pub fn get_ics(&self) -> &str {
         self.ics.get_or_init(|| self.inner.generate_string())
     }
