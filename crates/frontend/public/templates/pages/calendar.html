@@ -19,6 +19,55 @@
 <a href="{{ subscription_url }}">{{ subscription_url }}</a>
 {% endif %}
 
+{% if can_manage_shares %}
+<h2>Calendar shares</h2>
+<p>Anyone with a share link can read and forward its contents. Links are shown only once and can be revoked here.</p>
+<section class="share-panel" aria-labelledby="existing-shares-heading">
+  <h3 id="existing-shares-heading">Existing shares</h3>
+  {% if shares.is_empty() %}
+  <p class="share-help">No shares created yet.</p>
+  {% else %}
+  <ul class="share-list">
+    {% for share in shares %}
+    <li class="share-list-item">
+      <div>
+        <strong>{{ share.name }}</strong>
+        <div class="share-help">
+          {% if share.free_busy %}Busy times only{% else %}Full details{% endif %} ·
+          Past: {% match share.past_days %}{% when Some with (days) %}{{ days }} days{% when None %}unlimited{% endmatch %} ·
+          Future: {% match share.future_days %}{% when Some with (days) %}{{ days }} days{% when None %}unlimited{% endmatch %}
+        </div>
+      </div>
+      <form method="POST" action="{{ share_path }}/{{ share.id }}/delete">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <button type="submit" class="delete">Revoke</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+<section class="share-panel" aria-labelledby="create-share-heading">
+  <h3 id="create-share-heading">Create a new share</h3>
+  <form class="share-create-form" method="POST" action="{{ share_path }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <div class="share-form-fields">
+      <label>Name <input type="text" name="name" required maxlength="100"></label>
+      <label>Contents
+        <select name="mode">
+          <option value="full">Full details</option>
+          <option value="busy">Busy times only</option>
+        </select>
+      </label>
+      <label>Days in the past (blank means unlimited) <input type="number" name="past_days" min="0" max="365000"></label>
+      <label>Days in the future (blank means unlimited) <input type="number" name="future_days" min="0" max="365000"></label>
+    </div>
+    <p class="share-help">Recurring series may include occurrences outside the selected window.</p>
+    <button type="submit" class="primary">Create share</button>
+  </form>
+</section>
+{% endif %}
+
 <h2>Debug information</h2>
 <pre>{{ calendar|json(2) }}</pre>
 

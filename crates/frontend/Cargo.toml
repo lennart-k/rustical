@@ -24,6 +24,8 @@ thiserror.workspace = true
 tokio.workspace = true
 rustical_store.workspace = true
 rustical_ical.workspace = true
+caldata.workspace = true
+chrono-tz.workspace = true
 rust-embed.workspace = true
 futures-core.workspace = true
 hex.workspace = true
@@ -44,3 +46,6 @@ vtimezones-rs.workspace = true
 serde_json.workspace = true
 itertools.workspace = true
 rustical_dav.workspace = true
+
+[dev-dependencies]
+rustical_store_sqlite = { workspace = true, features = ["test"] }
