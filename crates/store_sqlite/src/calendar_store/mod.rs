@@ -629,8 +629,11 @@ impl SqliteCalendarStore {
         let object_type = object.get_object_type() as u8;
 
         (if overwrite {
+            // Not REPLACE: with the UNIQUE uid constraint it would silently delete a different object
+            // that holds the same UID (without a changelog entry). Overwrite only the object with this id;
+            // a live object with the same UID under another id is a conflict (AlreadyExists, error.rs).
             sqlx::query!(
-                "REPLACE INTO calendarobjects (principal, cal_id, id, uid, ics, first_occurence, last_occurence, etag, object_type) VALUES (?, ?, ?, ?, ?, date(?), date(?), ?, ?)",
+                "INSERT INTO calendarobjects (principal, cal_id, id, uid, ics, first_occurence, last_occurence, etag, object_type) VALUES (?, ?, ?, ?, ?, date(?), date(?), ?, ?) ON CONFLICT (principal, cal_id, id) DO UPDATE SET uid = excluded.uid, ics = excluded.ics, first_occurence = excluded.first_occurence, last_occurence = excluded.last_occurence, etag = excluded.etag, object_type = excluded.object_type, deleted_at = NULL, updated_at = datetime()",
                 principal,
                 cal_id,
                 object_id,

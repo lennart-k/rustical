@@ -55,8 +55,11 @@ async fn test_sync_full(
 
     for (add, id, synctoken_after) in operations {
         if add {
+            // every resource has its own UID: two live objects cannot share one
+            let object =
+                CalendarObject::from_ics(object.get_ics().replace(object.get_uid(), id)).unwrap();
             cal_store
-                .put_object(&principal, &cal_id, id, object.clone(), true)
+                .put_object(&principal, &cal_id, id, object, true)
                 .await
                 .unwrap();
         } else {
