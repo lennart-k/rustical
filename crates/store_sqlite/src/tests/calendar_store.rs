@@ -239,7 +239,7 @@ END:VCALENDAR";
             .put_object(&cal.principal, &cal.id, "b", object.clone(), true)
             .await
             .expect_err("the UID is already used by another object");
-        assert!(matches!(error, rustical_store::Error::AlreadyExists));
+        assert!(matches!(error, rustical_store::Error::UidConflict(holder) if holder == "a"));
         cal_store
             .get_object(&cal.principal, &cal.id, "a", false)
             .await
@@ -251,5 +251,115 @@ END:VCALENDAR";
                 .expect_err("nothing was written")
                 .is_not_found()
         );
+    }
+
+    #[rstest]
+    #[tokio::test]
+    async fn test_put_object_replaces_trashed_object_with_same_uid(
+        #[future]
+        #[from(test_store_context)]
+        context: TestStoreContext,
+    ) {
+        let TestStoreContext { cal_store, .. } = context.await;
+
+        let cal = Calendar {
+            principal: "user".to_string(),
+            timezone_id: None,
+            deleted_at: None,
+            meta: CalendarMetadata::default(),
+            id: "cal".to_string(),
+            synctoken: 0,
+            subscription_url: None,
+            push_topic: "alskdj".to_string(),
+            components: vec![],
+        };
+        cal_store.insert_calendar(cal.clone()).await.unwrap();
+
+        let object =
+            CalendarObject::from_ics(CALENDAR_OBJECT_ICS.to_owned()).expect("to parse ics");
+        cal_store
+            .put_object(&cal.principal, &cal.id, "a", object.clone(), false)
+            .await
+            .unwrap();
+        cal_store
+            .delete_object(&cal.principal, &cal.id, "a", true)
+            .await
+            .unwrap();
+        let (_, _, synctoken) = cal_store
+            .sync_changes(&cal.principal, &cal.id, 0)
+            .await
+            .unwrap();
+
+        // The object in the trash bin does not block its UID, for an overwriting put …
+        cal_store
+            .put_object(&cal.principal, &cal.id, "b", object.clone(), true)
+            .await
+            .expect("the trashed object gives way");
+        assert!(
+            cal_store
+                .get_object(&cal.principal, &cal.id, "a", true)
+                .await
+                .expect_err("the trashed object is gone for good")
+                .is_not_found()
+        );
+        let (changed, deleted, _) = cal_store
+            .sync_changes(&cal.principal, &cal.id, synctoken)
+            .await
+            .unwrap();
+        assert_eq!(
+            changed.into_iter().map(|(id, _)| id).collect::<Vec<_>>(),
+            vec!["b".to_owned()]
+        );
+        assert_eq!(deleted, Vec::<String>::new());
+        // … as a client that synced before the deletion learns the deletion
+        let (changed, deleted, _) = cal_store
+            .sync_changes(&cal.principal, &cal.id, 1)
+            .await
+            .unwrap();
+        assert_eq!(
+            changed.into_iter().map(|(id, _)| id).collect::<Vec<_>>(),
+            vec!["b".to_owned()]
+        );
+        assert_eq!(deleted, vec!["a".to_owned()]);
+
+        // … and for a new one
+        cal_store
+            .delete_object(&cal.principal, &cal.id, "b", true)
+            .await
+            .unwrap();
+        cal_store
+            .put_object(&cal.principal, &cal.id, "c", object.clone(), false)
+            .await
+            .expect("the trashed object gives way");
+        assert!(
+            cal_store
+                .get_object(&cal.principal, &cal.id, "b", true)
+                .await
+                .expect_err("the trashed object is gone for good")
+                .is_not_found()
+        );
+
+        // A put that fails leaves the trash bin as it was
+        cal_store
+            .delete_object(&cal.principal, &cal.id, "c", true)
+            .await
+            .unwrap();
+        let other = CalendarObject::from_ics(
+            CALENDAR_OBJECT_ICS.replace("20260628T153000Z-123456@domain.com", "other-uid"),
+        )
+        .unwrap();
+        cal_store
+            .put_object(&cal.principal, &cal.id, "e", other, false)
+            .await
+            .unwrap();
+        let error = cal_store
+            .put_object(&cal.principal, &cal.id, "e", object.clone(), false)
+            .await
+            .expect_err("e exists");
+        assert!(matches!(error, rustical_store::Error::AlreadyExists));
+        cal_store
+            .get_object(&cal.principal, &cal.id, "c", true)
+            .await
+            .expect("c is still in the trash bin");
     }
 }

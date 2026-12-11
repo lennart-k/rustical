@@ -94,3 +94,59 @@ async fn test_import(
         insta::assert_snapshot!(format!("{case}_get_body"), body);
     });
 }
+
+#[rstest]
+#[tokio::test]
+async fn test_import_uid_conflict(
+    #[from(test_store_context)]
+    #[future]
+    context: TestStoreContext,
+) {
+    let context = context.await;
+    let app = get_app(context.clone());
+    let url = "/caldav/principal/user/calendar";
+    let request = |method: &str, uri: &str, body: &'static str| {
+        let mut request = Request::builder()
+            .method(method)
+            .uri(uri)
+            .body(Body::from(body))
+            .unwrap();
+        request
+            .headers_mut()
+            .typed_insert(Authorization::basic("user", "pass"));
+        request
+    };
+
+    let response = app
+        .clone()
+        .oneshot(request("IMPORT", url, ICAL))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    // The UID of the first event, under another name
+    let other = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:3@example.com\r\nDTSTAMP:20041210T183904Z\r\nDTSTART:20041207T120000Z\r\nDTEND:20041207T130000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+    let response = app
+        .clone()
+        .oneshot(request("PUT", &format!("{url}/other%20event.ics"), other))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::CREATED);
+    let import = ICAL.replace("UID:1@example.com", "UID:3@example.com");
+    let import: &'static str = Box::leak(import.into_boxed_str());
+
+    let response = app
+        .clone()
+        .oneshot(request("IMPORT", url, import))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::CONFLICT);
+    let body = response.extract_string().await;
+    insta::assert_snapshot!(body, @r#"
+    <?xml version="1.0" encoding="utf-8"?>
+    <error xmlns="DAV:" xmlns:CAL="urn:ietf:params:xml:ns:caldav">
+        <CAL:no-uid-conflict>
+            <href>/caldav/principal/user/calendar/other%20event.ics</href>
+        </CAL:no-uid-conflict>
+    </error>
+    "#);
+}
