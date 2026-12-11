@@ -92,7 +92,10 @@ impl Error {
 impl IntoResponse for Error {
     fn into_response(self) -> axum::response::Response {
         if let Self::StoreError(rustical_store::Error::UidConflict(object_id)) = self {
-            return UidConflict::new(&object_id).into_response();
+            // Relative to the request URI (RFC 4918 section 8.3): a PUT names an object of the
+            // same calendar
+            let href = format!("{}.ics", rfc_3986_percent_encode(&object_id));
+            return UidConflict::new(href).into_response();
         }
         if let Self::PreconditionFailed(precondition) = self {
             return precondition.into_response();
@@ -105,14 +108,14 @@ impl IntoResponse for Error {
 }
 
 /// The CALDAV:no-uid-conflict precondition (RFC 4791 section 5.3.2.1) with the href of the object
-/// that already has the UID. Its own root element: the href inside must stay in the DAV: namespace.
+/// that already has the UID (`href`). Its own root element: the href inside must stay in the DAV: namespace.
 #[derive(Debug, XmlSerialize, XmlRootTag)]
 #[xml(root = "error", ns = "rustical_dav::namespace::NS_DAV")]
 #[xml(ns_prefix(
     rustical_dav::namespace::NS_DAV = "",
     rustical_dav::namespace::NS_CALDAV = "CAL"
 ))]
-struct UidConflict {
+pub struct UidConflict {
     #[xml(ns = "rustical_dav::namespace::NS_CALDAV")]
     no_uid_conflict: UidConflictHref,
 }
@@ -124,9 +127,8 @@ struct UidConflictHref {
 }
 
 impl UidConflict {
-    fn new(object_id: &str) -> Self {
-        // Relative to the request URI (RFC 4918 section 8.3): the object is in the same calendar
-        let href = format!("{}.ics", rfc_3986_percent_encode(object_id));
+    #[must_use]
+    pub const fn new(href: String) -> Self {
         Self {
             no_uid_conflict: UidConflictHref { href },
         }
