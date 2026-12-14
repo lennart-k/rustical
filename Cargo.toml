@@ -3,7 +3,7 @@ members = ["crates/*"]
 
 [workspace.package]
 version = "0.20.1"
-rust-version = "1.99"
+rust-version = "1.100"
 edition = "2024"
 description = "A CalDAV server"
 documentation = "https://lennart-k.github.io/rustical/"
