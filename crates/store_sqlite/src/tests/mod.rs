@@ -101,3 +101,43 @@ async fn test_invalid_principal_id(
         ": not allowed since '$' symbol is reserved for principal impersonation"
     );
 }
+
+/// A database file in WAL mode, as in production: each connection reads its own snapshot. With
+/// the principal `user`; the files are removed on drop.
+#[cfg(test)]
+pub(crate) struct TestDbFile {
+    pub(crate) db: SqlitePool,
+    path: std::path::PathBuf,
+}
+
+#[cfg(test)]
+impl TestDbFile {
+    pub(crate) async fn new() -> Self {
+        let path =
+            std::env::temp_dir().join(format!("rustical-test-{}.sqlite3", uuid::Uuid::new_v4()));
+        let db = create_db_pool(path.to_str().unwrap(), true).await.unwrap();
+        SqlitePrincipalStore::new(db.clone())
+            .insert_principal(
+                Principal {
+                    id: "user".to_owned(),
+                    displayname: None,
+                    memberships: vec![],
+                    password: None,
+                    principal_type: PrincipalType::Individual,
+                },
+                false,
+            )
+            .await
+            .unwrap();
+        Self { db, path }
+    }
+}
+
+#[cfg(test)]
+impl Drop for TestDbFile {
+    fn drop(&mut self) {
+        for suffix in ["", "-wal", "-shm"] {
+            let _ = std::fs::remove_file(format!("{}{suffix}", self.path.display()));
+        }
+    }
+}
