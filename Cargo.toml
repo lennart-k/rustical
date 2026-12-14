@@ -71,12 +71,12 @@ tokio-util = { version = "0.7", features = ["rt"] }
 url = "2.5"
 thiserror = "2.0"
 quick-xml = { version = "0.42" }
-rust-embed = "8.12"
+rust-embed = "8.14"
 tower-sessions = "0.15"
 futures-core = "0.3"
 hex = { version = "0.4", features = ["serde"] }
 mime_guess = "2.0"
-itertools = "0.15"
+itertools = "0.16"
 log = "0.4"
 derive_more = { version = "2.1", features = [
   "from",
@@ -98,13 +98,13 @@ sqlx = { version = "0.9", default-features = false, features = [
   "migrate",
   "json",
 ] }
-http = "1.5"
+http = "1.6"
 headers = "0.4"
 strum = "0.28"
 strum_macros = "0.28"
 serde_json = { version = "1.0", features = ["raw_value"] }
 caldata = "0.19"
-toml = "1.1"
+toml = "1.2"
 tower = "0.5"
 tower-http = { version = "0.7", features = [
   "trace",
@@ -139,7 +139,7 @@ rstest.workspace = true
 rustical_store_sqlite = { workspace = true, features = ["test"] }
 insta.workspace = true
 similar-asserts.workspace = true
-tempfile = "3.24"
+tempfile = "3.27"
 reqwest = { workspace = true, features = ["cookies", "form"] }
 figment = { version = "0.10", features = ["env", "toml", "test"] }
 
