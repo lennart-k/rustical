@@ -2,7 +2,7 @@
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.20.1"
+version = "0.20.2"
 rust-version = "1.100"
 edition = "2024"
 description = "A CalDAV server"
