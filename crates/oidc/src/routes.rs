@@ -240,7 +240,9 @@ pub async fn route_get_oidc_callback<US: UserStore>(
         && let Ok(redirect_url) = base_url.join(&redirect_uri)
         && redirect_url.origin() == base_url.origin()
     {
-        redirect_url.path().to_owned()
+        // Do not truncate the origin since otherwise paths like `/.//evil.com` would redirect us to
+        // a different origin
+        redirect_url.to_string()
     } else {
         default_redirect
     };
