@@ -195,4 +195,6 @@ axum-extra.workspace = true
 headers.workspace = true
 http.workspace = true
 futures-util.workspace = true
+
+[target.'cfg(unix)'.dependencies]
 provided-listeners = { version = "=0.3.2", features = ["tokio"] }
