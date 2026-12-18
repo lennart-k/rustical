@@ -89,6 +89,7 @@ derive_more = { version = "2.1", features = [
 askama = { version = "0.16", features = ["serde_json"] }
 askama_web = { version = "0.16", features = ["axum-0.8"] }
 sqlx = { version = "0.9", default-features = false, features = [
+  "bundled",
   "sqlx-sqlite",
   "uuid",
   "chrono",
@@ -105,6 +106,7 @@ strum_macros = "0.28"
 serde_json = { version = "1.0", features = ["raw_value"] }
 caldata = "0.19"
 toml = "1.2"
+toml_edit = "0.25"
 tower = "0.5"
 tower-http = { version = "0.7", features = [
   "trace",
