@@ -8,6 +8,8 @@ mod addressbook_store;
 pub use addressbook_store::SqliteAddressbookStore;
 mod calendar_store;
 pub use calendar_store::SqliteCalendarStore;
+mod calendar_share_store;
+pub use calendar_share_store::SqliteCalendarShareStore;
 mod dav_push_store;
 pub use dav_push_store::SqliteDavPushStore;
 pub mod error;
