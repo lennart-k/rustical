@@ -21,6 +21,16 @@ who = "Lennart Kämmle <18233294+lennart-k@users.noreply.github.com>"
 criteria = "safe-to-deploy"
 delta = "0.17.3 -> 0.18.0"
 
+[[audits.caldata]]
+who = "Lennart Kämmle <18233294+lennart-k@users.noreply.github.com>"
+criteria = "safe-to-deploy"
+delta = "0.18.0 -> 0.19.0"
+
+[[audits.caldata]]
+who = "Lennart Kämmle <18233294+lennart-k@users.noreply.github.com>"
+criteria = "safe-to-deploy"
+delta = "0.19.0 -> 0.19.1"
+
 [[audits.ece]]
 who = "Lennart Kämmle <18233294+lennart-k@users.noreply.github.com>"
 criteria = "safe-to-deploy"
@@ -71,7 +81,7 @@ notes = "It's a fork I maintain"
 [[audits.web-push]]
 who = "Lennart Kämmle <18233294+lennart-k@users.noreply.github.com>"
 criteria = "safe-to-deploy"
-delta = "0.11.0 -> 0.11.0@git:cac560851cea81c894ff822af40cdcebbb3ce4cf"
+delta = "0.11.0 -> 0.11.0@git:2d8b85ff53296e8a7b51f1e4cbbc683c39fbd6d9"
 importable = false
 
 [[trusted.aho-corasick]]
@@ -122,6 +132,12 @@ user-id = 3618 # David Tolnay (dtolnay)
 start = "2019-07-23"
 end = "2027-08-30"
 
+[[trusted.autocfg]]
+criteria = "safe-to-deploy"
+user-id = 539 # Josh Stone (cuviper)
+start = "2019-05-22"
+end = "2027-12-14"
+
 [[trusted.basic-toml]]
 criteria = "safe-to-deploy"
 user-id = 3618 # David Tolnay (dtolnay)
@@ -133,6 +149,18 @@ criteria = "safe-to-deploy"
 user-id = 189 # Andrew Gallant (BurntSushi)
 start = "2019-04-02"
 end = "2027-08-30"
+
+[[trusted.byteorder]]
+criteria = "safe-to-deploy"
+user-id = 189 # Andrew Gallant (BurntSushi)
+start = "2019-06-09"
+end = "2027-12-11"
+
+[[trusted.bytes]]
+criteria = "safe-to-deploy"
+user-id = 6741 # Alice Ryhl (Darksonn)
+start = "2021-01-11"
+end = "2027-11-23"
 
 [[trusted.cc]]
 criteria = "safe-to-deploy"
@@ -151,6 +179,12 @@ criteria = "safe-to-deploy"
 user-id = 55123 # rust-lang-owner
 start = "2025-06-09"
 end = "2027-09-20"
+
+[[trusted.chrono]]
+criteria = "safe-to-deploy"
+user-id = 4556 # Dirkjan Ochtman (djc)
+start = "2022-07-25"
+end = "2027-12-11"
 
 [[trusted.clap]]
 criteria = "safe-to-deploy"
@@ -218,11 +252,23 @@ trusted-publisher = "github:rust-lang/cc-rs"
 start = "2025-09-05"
 end = "2027-10-05"
 
+[[trusted.form_urlencoded]]
+criteria = "safe-to-deploy"
+user-id = 1139 # Manish Goregaokar (Manishearth)
+start = "2021-02-19"
+end = "2027-11-23"
+
 [[trusted.h2]]
 criteria = "safe-to-deploy"
 user-id = 359 # Sean McArthur (seanmonstar)
 start = "2019-03-13"
 end = "2027-08-30"
+
+[[trusted.hashbrown]]
+criteria = "safe-to-deploy"
+user-id = 55123 # rust-lang-owner
+start = "2025-04-30"
+end = "2027-11-23"
 
 [[trusted.headers]]
 criteria = "safe-to-deploy"
@@ -338,11 +384,23 @@ user-id = 189 # Andrew Gallant (BurntSushi)
 start = "2024-02-17"
 end = "2027-08-30"
 
+[[trusted.jiff]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:BurntSushi/jiff"
+start = "2026-11-02"
+end = "2027-11-23"
+
 [[trusted.jiff-core]]
 criteria = "safe-to-deploy"
 user-id = 189 # Andrew Gallant (BurntSushi)
 start = "2026-06-30"
 end = "2027-08-30"
+
+[[trusted.jiff-core]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:BurntSushi/jiff"
+start = "2026-11-02"
+end = "2027-11-23"
 
 [[trusted.jiff-static]]
 criteria = "safe-to-deploy"
@@ -350,7 +408,25 @@ user-id = 189 # Andrew Gallant (BurntSushi)
 start = "2025-03-06"
 end = "2027-08-30"
 
+[[trusted.jiff-static]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:BurntSushi/jiff"
+start = "2026-11-02"
+end = "2027-11-23"
+
 [[trusted.jiff-tzdb]]
+criteria = "safe-to-deploy"
+user-id = 189 # Andrew Gallant (BurntSushi)
+start = "2024-07-09"
+end = "2027-08-30"
+
+[[trusted.jiff-tzdb]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:BurntSushi/jiff"
+start = "2026-11-14"
+end = "2027-11-23"
+
+[[trusted.jiff-tzdb-platform]]
 criteria = "safe-to-deploy"
 user-id = 189 # Andrew Gallant (BurntSushi)
 start = "2024-07-09"
@@ -358,9 +434,9 @@ end = "2027-08-30"
 
 [[trusted.jiff-tzdb-platform]]
 criteria = "safe-to-deploy"
-user-id = 189 # Andrew Gallant (BurntSushi)
-start = "2024-07-09"
-end = "2027-08-30"
+trusted-publisher = "github:BurntSushi/jiff"
+start = "2026-11-15"
+end = "2027-11-23"
 
 [[trusted.js-sys]]
 criteria = "safe-to-deploy"
@@ -422,6 +498,18 @@ user-id = 6025 # Thomas de Zeeuw (Thomasdezeeuw)
 start = "2019-12-17"
 end = "2027-09-06"
 
+[[trusted.num-integer]]
+criteria = "safe-to-deploy"
+user-id = 539 # Josh Stone (cuviper)
+start = "2019-05-20"
+end = "2027-12-14"
+
+[[trusted.num-iter]]
+criteria = "safe-to-deploy"
+user-id = 539 # Josh Stone (cuviper)
+start = "2019-05-20"
+end = "2027-12-14"
+
 [[trusted.once_cell_polyfill]]
 criteria = "safe-to-deploy"
 user-id = 6743 # Ed Page (epage)
@@ -433,6 +521,12 @@ criteria = "safe-to-deploy"
 user-id = 4556 # Dirkjan Ochtman (djc)
 start = "2025-12-29"
 end = "2027-10-31"
+
+[[trusted.paste]]
+criteria = "safe-to-deploy"
+user-id = 3618 # David Tolnay (dtolnay)
+start = "2019-03-19"
+end = "2027-11-23"
 
 [[trusted.phf]]
 criteria = "safe-to-deploy"
@@ -488,6 +582,18 @@ trusted-publisher = "github:rust-random/rand"
 start = "2026-01-26"
 end = "2027-09-20"
 
+[[trusted.rand_pcg]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:rust-random/rand"
+start = "2026-02-08"
+end = "2027-11-23"
+
+[[trusted.rayon]]
+criteria = "safe-to-deploy"
+user-id = 539 # Josh Stone (cuviper)
+start = "2019-06-13"
+end = "2027-12-14"
+
 [[trusted.ref-cast]]
 criteria = "safe-to-deploy"
 user-id = 3618 # David Tolnay (dtolnay)
@@ -529,6 +635,12 @@ criteria = "safe-to-deploy"
 user-id = 6825 # Dan Gohman (sunfishcode)
 start = "2021-10-29"
 end = "2027-08-30"
+
+[[trusted.rustls]]
+criteria = "safe-to-deploy"
+user-id = 2751 # Joe Birr-Pixton (ctz)
+start = "2019-04-02"
+end = "2027-12-11"
 
 [[trusted.rustls]]
 criteria = "safe-to-deploy"
@@ -758,6 +870,12 @@ user-id = 1139 # Manish Goregaokar (Manishearth)
 start = "2023-07-27"
 end = "2027-11-02"
 
+[[trusted.url]]
+criteria = "safe-to-deploy"
+user-id = 1139 # Manish Goregaokar (Manishearth)
+start = "2021-02-18"
+end = "2027-11-23"
+
 [[trusted.uuid]]
 criteria = "safe-to-deploy"
 user-id = 3204 # Ashley Mannix (KodrAus)
@@ -877,6 +995,12 @@ criteria = "safe-to-deploy"
 user-id = 64539 # Kenny Kerr (kennykerr)
 start = "2024-02-02"
 end = "2027-08-30"
+
+[[trusted.windows-sys]]
+criteria = "safe-to-deploy"
+user-id = 64539 # Kenny Kerr (kennykerr)
+start = "2021-11-15"
+end = "2027-12-11"
 
 [[trusted.windows-targets]]
 criteria = "safe-to-deploy"

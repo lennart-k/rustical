@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM rust:1.99-alpine AS chef
+FROM --platform=$BUILDPLATFORM rust:1.100.1-alpine AS chef
 
 ARG TARGETPLATFORM
 ARG BUILDPLATFORM

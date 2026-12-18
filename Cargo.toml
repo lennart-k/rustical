@@ -2,8 +2,8 @@
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.19.2"
-rust-version = "1.99"
+version = "0.20.2"
+rust-version = "1.100"
 edition = "2024"
 description = "A CalDAV server"
 documentation = "https://lennart-k.github.io/rustical/"
@@ -57,7 +57,7 @@ futures-util = "0.3"
 password-auth = { version = "1.0", features = ["argon2", "pbkdf2"] }
 chrono = { version = "0.4", features = ["serde"] }
 regex = "1.13"
-rstest = "0.28"
+rstest = "0.29"
 rstest_reuse = "0.7"
 sha2 = "0.11"
 tokio = { version = "1.54", features = [
@@ -71,12 +71,12 @@ tokio-util = { version = "0.7", features = ["rt"] }
 url = "2.5"
 thiserror = "2.0"
 quick-xml = { version = "0.42" }
-rust-embed = "8.12"
+rust-embed = "8.14"
 tower-sessions = "0.15"
 futures-core = "0.3"
 hex = { version = "0.4", features = ["serde"] }
 mime_guess = "2.0"
-itertools = "0.15"
+itertools = "0.16"
 log = "0.4"
 derive_more = { version = "2.1", features = [
   "from",
@@ -89,6 +89,7 @@ derive_more = { version = "2.1", features = [
 askama = { version = "0.16", features = ["serde_json"] }
 askama_web = { version = "0.16", features = ["axum-0.8"] }
 sqlx = { version = "0.9", default-features = false, features = [
+  "bundled",
   "sqlx-sqlite",
   "uuid",
   "chrono",
@@ -98,14 +99,13 @@ sqlx = { version = "0.9", default-features = false, features = [
   "migrate",
   "json",
 ] }
-http = "1.5"
+http = "1.6"
 headers = "0.4"
 strum = "0.28"
 strum_macros = "0.28"
 serde_json = { version = "1.0", features = ["raw_value"] }
-sqlx-sqlite = { version = "0.9", features = ["bundled"] }
-caldata = { version = "0.18" }
-toml = "1.1"
+caldata = "0.19"
+toml = "1.2"
 toml_edit = "0.25"
 tower = "0.5"
 tower-http = { version = "0.7", features = [
@@ -141,7 +141,7 @@ rstest.workspace = true
 rustical_store_sqlite = { workspace = true, features = ["test"] }
 insta.workspace = true
 similar-asserts.workspace = true
-tempfile = "3.24"
+tempfile = "3.27"
 reqwest = { workspace = true, features = ["cookies", "form"] }
 figment = { version = "0.10", features = ["env", "toml", "test"] }
 

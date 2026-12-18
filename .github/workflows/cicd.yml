@@ -9,7 +9,7 @@ permissions:
   pull-requests: write
 
 env:
-  RUST_VERSION: "1.99"
+  RUST_VERSION: "1.100.1"
   CARGO_TERM_COLOR: always
 
 jobs:

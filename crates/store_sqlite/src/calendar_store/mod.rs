@@ -2,8 +2,7 @@ use super::ChangeOperation;
 use crate::BEGIN_IMMEDIATE;
 use async_trait::async_trait;
 use caldata::parser::ParserError;
-use caldata::types::CalDateTime;
-use chrono::TimeDelta;
+use chrono::{DateTime, TimeDelta};
 use regex::Regex;
 use rustical_ical::{CalendarObject, CalendarObjectType};
 use rustical_store::calendar_store::{CalendarQuery, CalendarReadStore, CalendarWriteStore};
@@ -624,19 +623,17 @@ impl SqliteCalendarStore {
             .get_inner()
             .get_first_occurence()
             .as_ref()
-            .map(CalDateTime::date_floor);
-        let last_occurence = object
-            .get_inner()
-            .get_inner()
-            .get_last_occurence()
-            .as_ref()
-            .map(CalDateTime::date_ceil);
+            .map(DateTime::date_naive);
+        let last_occurence = object.get_inner().get_inner().get_last_occurence();
         let etag = object.get_etag();
         let object_type = object.get_object_type() as u8;
 
         (if overwrite {
+            // Not REPLACE: with the UNIQUE uid constraint it would silently delete a different object
+            // that holds the same UID (without a changelog entry). Overwrite only the object with this id;
+            // a live object with the same UID under another id is a conflict (AlreadyExists, error.rs).
             sqlx::query!(
-                "REPLACE INTO calendarobjects (principal, cal_id, id, uid, ics, first_occurence, last_occurence, etag, object_type) VALUES (?, ?, ?, ?, ?, date(?), date(?), ?, ?)",
+                "INSERT INTO calendarobjects (principal, cal_id, id, uid, ics, first_occurence, last_occurence, etag, object_type) VALUES (?, ?, ?, ?, ?, date(?), date(?), ?, ?) ON CONFLICT (principal, cal_id, id) DO UPDATE SET uid = excluded.uid, ics = excluded.ics, first_occurence = excluded.first_occurence, last_occurence = excluded.last_occurence, etag = excluded.etag, object_type = excluded.object_type, deleted_at = NULL, updated_at = datetime()",
                 principal,
                 cal_id,
                 object_id,
