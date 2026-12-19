@@ -308,6 +308,12 @@ end = "2027-08-30"
 
 [[trusted.hyper-rustls]]
 criteria = "safe-to-deploy"
+user-id = 4556 # Dirkjan Ochtman (djc)
+start = "2022-11-15"
+end = "2027-12-19"
+
+[[trusted.hyper-rustls]]
+criteria = "safe-to-deploy"
 user-id = 209038 # Daniel McCarney (cpu)
 start = "2024-01-04"
 end = "2027-10-05"
@@ -437,6 +443,12 @@ criteria = "safe-to-deploy"
 trusted-publisher = "github:BurntSushi/jiff"
 start = "2026-11-15"
 end = "2027-11-23"
+
+[[trusted.jobserver]]
+criteria = "safe-to-deploy"
+user-id = 55123 # rust-lang-owner
+start = "2024-07-23"
+end = "2027-12-19"
 
 [[trusted.js-sys]]
 criteria = "safe-to-deploy"
@@ -845,6 +857,12 @@ criteria = "safe-to-deploy"
 user-id = 359 # Sean McArthur (seanmonstar)
 start = "2024-09-23"
 end = "2027-09-06"
+
+[[trusted.tracing-subscriber]]
+criteria = "safe-to-deploy"
+user-id = 10
+start = "2025-08-29"
+end = "2027-12-19"
 
 [[trusted.try-lock]]
 criteria = "safe-to-deploy"

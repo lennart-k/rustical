@@ -115,7 +115,7 @@ version = "0.10.4"
 criteria = "safe-to-deploy"
 
 [[exemptions.block-buffer]]
-version = "0.12.2"
+version = "0.12.3"
 criteria = "safe-to-deploy"
 
 [[exemptions.bs58]]
@@ -144,10 +144,6 @@ criteria = "safe-to-deploy"
 
 [[exemptions.cmov]]
 version = "0.5.4"
-criteria = "safe-to-deploy"
-
-[[exemptions.combine]]
-version = "4.6.10"
 criteria = "safe-to-deploy"
 
 [[exemptions.const-oid]]
@@ -418,10 +414,6 @@ criteria = "safe-to-deploy"
 version = "0.4.16"
 criteria = "safe-to-deploy"
 
-[[exemptions.hyper-rustls]]
-version = "0.27.10"
-criteria = "safe-to-deploy"
-
 [[exemptions.hyper-timeout]]
 version = "0.5.2"
 criteria = "safe-to-deploy"
@@ -467,11 +459,11 @@ version = "0.16.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.jni]]
-version = "0.22.4"
+version = "0.22.5"
 criteria = "safe-to-deploy"
 
 [[exemptions.jni-macros]]
-version = "0.22.4"
+version = "0.22.5"
 criteria = "safe-to-deploy"
 
 [[exemptions.jni-sys]]
@@ -483,7 +475,7 @@ version = "0.4.1"
 criteria = "safe-to-deploy"
 
 [[exemptions.jobserver]]
-version = "0.1.35"
+version = "0.1.36"
 criteria = "safe-to-deploy"
 
 [[exemptions.js-sys]]
@@ -811,7 +803,7 @@ version = "8.14.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.rustc-hash]]
-version = "2.1.4"
+version = "2.1.5"
 criteria = "safe-to-deploy"
 
 [[exemptions.rustls-platform-verifier]]
@@ -911,7 +903,7 @@ version = "0.4.12"
 criteria = "safe-to-deploy"
 
 [[exemptions.smallvec]]
-version = "1.16.6"
+version = "1.16.7"
 criteria = "safe-to-deploy"
 
 [[exemptions.socket2]]
@@ -1019,15 +1011,15 @@ version = "0.1.19"
 criteria = "safe-to-deploy"
 
 [[exemptions.tonic]]
-version = "0.14.10"
+version = "0.14.11"
 criteria = "safe-to-deploy"
 
 [[exemptions.tonic-prost]]
-version = "0.14.10"
+version = "0.14.11"
 criteria = "safe-to-deploy"
 
 [[exemptions.tonic-types]]
-version = "0.14.10"
+version = "0.14.11"
 criteria = "safe-to-deploy"
 
 [[exemptions.tower]]
@@ -1059,7 +1051,7 @@ version = "0.15.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.tracing]]
-version = "0.1.44"
+version = "0.1.45"
 criteria = "safe-to-deploy"
 
 [[exemptions.tracing-attributes]]
@@ -1075,7 +1067,7 @@ version = "0.34.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.tracing-subscriber]]
-version = "0.3.23"
+version = "0.3.24"
 criteria = "safe-to-deploy"
 
 [[exemptions.typenum]]
