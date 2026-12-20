@@ -8,7 +8,7 @@ use rustical_store::AddressbookReadStore;
 use rustical_store_sqlite::tests::{TestStoreContext, test_store_context};
 use tower::ServiceExt;
 
-fn mkcol_template(displayname: &str, description: &str) -> String {
+pub fn mkcol_template(displayname: &str, description: &str) -> String {
     format!(
         r#"
 <?xml version='1.0' encoding='UTF-8' ?>
