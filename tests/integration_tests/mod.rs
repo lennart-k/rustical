@@ -29,7 +29,8 @@ pub fn get_app(context: TestStoreContext) -> axum::Router {
         None,
         CalDavConfig::default(),
         &NextcloudLoginConfig { enabled: false },
-        false,
+        // DAV Push
+        true,
         true,
         20,
     )
