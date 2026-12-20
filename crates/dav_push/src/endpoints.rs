@@ -14,7 +14,8 @@ async fn handle_delete<S: SubscriptionStore>(
     Path(id): Path<String>,
 ) -> Result<Response, rustical_store::Error> {
     store.delete_subscription(&id).await?;
-    Ok((StatusCode::NO_CONTENT, "Unregistered").into_response())
+    // A 204 response must not have a body, OkHttp (used by DAVx5) rejects it otherwise
+    Ok(StatusCode::NO_CONTENT.into_response())
 }
 
 pub fn subscription_service<S: SubscriptionStore>(sub_store: Arc<S>) -> Router {
