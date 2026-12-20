@@ -58,6 +58,21 @@ pub enum DavPushError {
     WebPushError(#[from] web_push::WebPushError),
 }
 
+impl DavPushError {
+    /// The push service answered 404 or 410, so the subscription will never work again
+    /// (RFC 8030, section 7.3)
+    #[must_use]
+    pub const fn is_subscription_gone(&self) -> bool {
+        matches!(
+            self,
+            Self::WebPushError(
+                web_push::WebPushError::EndpointNotFound(_)
+                    | web_push::WebPushError::EndpointNotValid(_)
+            )
+        )
+    }
+}
+
 #[derive(Debug)]
 pub struct DavPushService<DP: SubscriptionStore> {
     allowed_push_servers: Option<Vec<String>>,
@@ -157,11 +172,22 @@ impl<DP: SubscriptionStore> DavPushService<DP> {
                 continue;
             }
 
-            if let Err(err) = self
+            let sub_id = subscription.id.clone();
+            let sub_topic = subscription.topic.clone();
+            match self
                 .send_payload_to_subscriber(subscription, &payload)
                 .await
             {
-                error!("An error occured sending a WebDAV Push notification: {err}");
+                Ok(()) => {}
+                Err(err) if err.is_subscription_gone() => {
+                    info!(
+                        "Deleting subscription {sub_id} on topic {sub_topic} because the push service says it no longer exists: {err}"
+                    );
+                    self.try_delete_subscription(&sub_id).await;
+                }
+                Err(err) => {
+                    error!("An error occured sending a WebDAV Push notification: {err}");
+                }
             }
         }
 
@@ -206,7 +232,103 @@ mod tests {
     use chrono::{NaiveDate, NaiveDateTime, NaiveTime};
     use insta::assert_debug_snapshot;
 
-    use crate::{Subscription, VapidKeypair, build_message, vapid};
+    use crate::{DavPushError, Subscription, VapidKeypair, build_message, vapid};
+
+    fn push_service_error(status: http::StatusCode) -> DavPushError {
+        web_push::request_builder::parse_response(status, vec![])
+            .unwrap_err()
+            .into()
+    }
+
+    #[test]
+    fn test_subscription_gone() {
+        use http::StatusCode;
+        assert!(push_service_error(StatusCode::NOT_FOUND).is_subscription_gone());
+        assert!(push_service_error(StatusCode::GONE).is_subscription_gone());
+        assert!(!push_service_error(StatusCode::UNAUTHORIZED).is_subscription_gone());
+        assert!(!push_service_error(StatusCode::SERVICE_UNAVAILABLE).is_subscription_gone());
+    }
+
+    /// Store with one subscription that records deletions
+    struct OneSubscriptionStore {
+        push_resource: String,
+        deleted: std::sync::Mutex<Vec<String>>,
+    }
+
+    const SUB_ID: &str = "adaf9631-4497-47a9-8550-cd5fee203448";
+
+    #[async_trait::async_trait]
+    impl crate::SubscriptionStore for OneSubscriptionStore {
+        async fn get_subscriptions(
+            &self,
+            topic: &str,
+        ) -> Result<Vec<Subscription>, rustical_store::Error> {
+            Ok(vec![Subscription {
+                id: SUB_ID.to_owned(),
+                topic: topic.to_owned(),
+                expiration: chrono::Utc::now() + chrono::TimeDelta::days(1),
+                push_resource: self.push_resource.clone(),
+                public_key: "BNfY5sCh5FqswvkO3KNHeR3vjzOSV0sSmvwS0mePb86ve6CBaoiyQYuX7PIJ0rvDLvOIa2HDWFxnDCyMB7HrqlE".to_owned(),
+                public_key_type: "p256dh".to_owned(),
+                auth_secret: "VG60BKYQf6ZFIEIfLB5CdQ".to_owned(),
+            }])
+        }
+        async fn get_subscription(&self, _id: &str) -> Result<Subscription, rustical_store::Error> {
+            unimplemented!()
+        }
+        async fn upsert_subscription(
+            &self,
+            _sub: Subscription,
+        ) -> Result<bool, rustical_store::Error> {
+            unimplemented!()
+        }
+        async fn delete_subscription(&self, id: &str) -> Result<(), rustical_store::Error> {
+            self.deleted.lock().unwrap().push(id.to_owned());
+            Ok(())
+        }
+        async fn delete_expired_subscriptions(
+            &self,
+            _before: chrono::DateTime<chrono::Utc>,
+        ) -> Result<u64, rustical_store::Error> {
+            unimplemented!()
+        }
+    }
+
+    /// Sends one push to a local push service answering `status`, returns the deleted subscriptions
+    async fn deleted_after_push(status: http::StatusCode) -> Vec<String> {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let push_service = axum::Router::new().fallback(move || async move { status });
+        tokio::spawn(async move { axum::serve(listener, push_service).await });
+
+        let store = std::sync::Arc::new(OneSubscriptionStore {
+            push_resource: format!("http://{addr}/push"),
+            deleted: std::sync::Mutex::default(),
+        });
+        let vapid_key = VapidKeypair::from_pem(vapid::tests::PRIVATE_KEY_PEM).unwrap();
+        let service = crate::DavPushService::new(None, store.clone(), vapid_key).unwrap();
+        service
+            .send_update("topic".to_owned(), "token".to_owned())
+            .await
+            .unwrap();
+        store.deleted.lock().unwrap().clone()
+    }
+
+    #[tokio::test]
+    async fn test_send_deletes_gone_subscription() {
+        use http::StatusCode;
+        let none: Vec<String> = Vec::new();
+        assert_eq!(deleted_after_push(StatusCode::GONE).await, vec![SUB_ID]);
+        assert_eq!(
+            deleted_after_push(StatusCode::NOT_FOUND).await,
+            vec![SUB_ID]
+        );
+        assert_eq!(deleted_after_push(StatusCode::CREATED).await, none);
+        assert_eq!(
+            deleted_after_push(StatusCode::SERVICE_UNAVAILABLE).await,
+            none
+        );
+    }
 
     #[test]
     fn test_build_message_valid() {
