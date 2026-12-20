@@ -57,24 +57,28 @@ impl Resource for CalendarObjectResource {
                     // expanding on a PROPFIND is not defined by RFC 4791.
                     // We still do it but return a NotFound error if there's no matching occurence
                     // In report methods we can catch the error and ignore it
-                    CalendarObjectPropName::CalendarData(CalendarData { expand, .. }) => {
-                        CalendarObjectProp::CalendarData(expand.as_ref().map_or_else(
-                            || Ok::<_, Error>(self.object.get_ics().to_owned()),
-                            |expand| {
-                                Ok(self
-                                    .object
-                                    .get_inner()
-                                    .clone()
-                                    .expand_recurrence(
-                                        Some(expand.start.to_utc()),
-                                        Some(expand.end.to_utc()),
-                                        1024,
-                                    )
-                                    .ok_or(Error::NotFound)?
-                                    .generate_string())
-                            },
-                        )?)
-                    }
+                    CalendarObjectPropName::CalendarData(CalendarData {
+                        expand,
+                        content_type,
+                        version,
+                        ..
+                    }) => CalendarObjectProp::CalendarData(expand.as_ref().map_or_else(
+                        || Ok::<_, Error>(self.object.serialise(content_type, version)),
+                        |expand| {
+                            // TODO: Ensure correct content_type/version
+                            Ok(self
+                                .object
+                                .get_inner()
+                                .clone()
+                                .expand_recurrence(
+                                    Some(expand.start.to_utc()),
+                                    Some(expand.end.to_utc()),
+                                    1024,
+                                )
+                                .ok_or(Error::NotFound)?
+                                .generate_string())
+                        },
+                    )?),
                     CalendarObjectPropName::Getcontenttype => {
                         CalendarObjectProp::Getcontenttype("text/calendar;charset=utf-8")
                     }
