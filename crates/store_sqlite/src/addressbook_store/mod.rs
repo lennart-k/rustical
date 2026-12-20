@@ -9,7 +9,7 @@ use rustical_store::{
 };
 use sqlx::{Acquire, Executor, Sqlite, SqlitePool, Transaction};
 use tokio::sync::mpsc::Sender;
-use tracing::{error, error_span, instrument, warn};
+use tracing::{error, instrument, warn};
 
 pub mod birthday_calendar;
 
@@ -184,12 +184,10 @@ impl SqliteAddressbookStore {
     }
 
     fn send_push_notification(&self, data: CollectionOperationInfo, topic: String) {
-        if let Err(err) = self.sender.try_send(CollectionOperation { topic, data }) {
-            error_span!(
-                "Error trying to send addressbook update notification:",
-                err = format!("{err}"),
-            );
-        }
+        crate::push_queue::queue_push_notification(
+            &self.sender,
+            CollectionOperation { topic, data },
+        );
     }
 
     async fn get_addressbook_impl<'e, E: Executor<'e, Database = Sqlite>>(
