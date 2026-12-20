@@ -338,3 +338,66 @@ END:VCALENDAR";
     let body = response.extract_string().await;
     insta::assert_snapshot!("multiget_body", body);
 }
+
+#[rstest]
+#[tokio::test]
+async fn test_caldav_push_register_unregister(
+    #[from(test_store_context)]
+    #[future]
+    context: TestStoreContext,
+) {
+    let app = get_app(context.await);
+    let url = "/caldav/principal/user/calendar";
+
+    let mut request = Request::builder()
+        .method("MKCALENDAR")
+        .uri(url)
+        .body(Body::from(
+            mkcalendar_template(&CalendarMetadata::default()),
+        ))
+        .unwrap();
+    request
+        .headers_mut()
+        .typed_insert(Authorization::basic("user", "pass"));
+    let response = app.clone().oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::CREATED);
+
+    let push_register = r#"<?xml version="1.0" encoding="utf-8" ?>
+<push-register xmlns="https://bitfire.at/webdav-push">
+    <subscription>
+        <web-push-subscription>
+            <push-resource>https://up.example.net/yohd4yai5Phiz1wi</push-resource>
+            <subscription-public-key type="p256dh">BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4</subscription-public-key>
+            <auth-secret>BTBZMqHH6r4Tts7J_aSIgg</auth-secret>
+        </web-push-subscription>
+    </subscription>
+</push-register>"#;
+    let mut request = Request::builder()
+        .method("POST")
+        .uri(url)
+        .header("Host", "dav.example.com")
+        .body(Body::from(push_register))
+        .unwrap();
+    request
+        .headers_mut()
+        .typed_insert(Authorization::basic("user", "pass"));
+    let response = app.clone().oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::CREATED);
+
+    // DAVx5 needs an absolute URL to unregister
+    let location = response.headers()["Location"].to_str().unwrap();
+    let path = location
+        .strip_prefix("https://dav.example.com")
+        .expect("Location should be absolute");
+    assert!(path.starts_with("/push_subscription/"));
+
+    let request = Request::builder()
+        .method("DELETE")
+        .uri(path)
+        .body(Body::empty())
+        .unwrap();
+    let response = app.clone().oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+    // OkHttp (used by DAVx5) rejects a 204 response with a body
+    assert_eq!(response.extract_string().await, "");
+}
