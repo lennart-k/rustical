@@ -68,7 +68,10 @@ impl AddressObject {
             return Ok(None);
         };
         let uid = format!("{uid}{suffix}");
-        let year = date.get_year();
+        let year = date
+            .get_year()
+            // Apple use year 1604 as a placeholder for an empty year
+            .filter(|&year| year != 1604);
         let year_suffix = year.map_or_default(|year| format!(" {year}"));
         let Some(month) = date.get_month() else {
             return Ok(None);
