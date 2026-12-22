@@ -12,7 +12,6 @@ mod dav_push_store;
 pub use dav_push_store::SqliteDavPushStore;
 pub mod error;
 mod principal_store;
-mod push_queue;
 pub use principal_store::SqlitePrincipalStore;
 
 // Begin statement for write transactions

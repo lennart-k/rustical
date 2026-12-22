@@ -1,16 +1,11 @@
 use chrono::{DateTime, TimeDelta, TimeZone, Utc};
 use web_push::SubscriptionKeys;
 
-/// Lifetime of a subscription when the client doesn't request an expiration
 pub const DEFAULT_SUBSCRIPTION_LIFETIME: TimeDelta = TimeDelta::weeks(1);
-/// Longest lifetime a client can get, requests beyond that are shortened.
-/// The spec asks servers to allow at least three days.
+/// The spec asks servers to allow at least three days
 pub const MAX_SUBSCRIPTION_LIFETIME: TimeDelta = TimeDelta::days(30);
 
-/// Returns the expiration to store for a subscription, given what the client asked for.
-///
-/// The server may shorten it and tells the client through the `Expires` header.
-/// A date in the past (e.g. from a wrong client clock) gets the default lifetime.
+/// A date in the past (e.g. from a wrong client clock) gets the default lifetime
 #[must_use]
 pub fn subscription_expiration(
     requested: Option<DateTime<Utc>>,
@@ -22,10 +17,7 @@ pub fn subscription_expiration(
     }
 }
 
-/// Parses the `expires` a client sent.
-///
-/// Something unparsable counts as no request: the server then picks the expiration
-/// and reports it in `Expires`, instead of failing the registration.
+/// Something unparsable counts as no request instead of failing the registration
 #[must_use]
 pub fn parse_requested_expiration(expires: Option<&str>) -> Option<DateTime<Utc>> {
     let expires = expires?;
@@ -38,7 +30,7 @@ pub fn parse_requested_expiration(expires: Option<&str>) -> Option<DateTime<Utc>
     }
 }
 
-/// Formats a date as IMF-fixdate (RFC 9110, section 5.6.7), which the spec requires for `Expires`
+/// IMF-fixdate (RFC 9110, section 5.6.7), required for `Expires`
 #[must_use]
 pub fn format_http_date(date: &DateTime<Utc>) -> String {
     date.format("%a, %d %b %Y %H:%M:%S GMT").to_string()

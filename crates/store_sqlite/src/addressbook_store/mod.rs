@@ -9,7 +9,8 @@ use rustical_store::{
 };
 use sqlx::{Acquire, Executor, Sqlite, SqlitePool, Transaction};
 use tokio::sync::mpsc::Sender;
-use tracing::{error, instrument, warn};
+use tokio::sync::mpsc::error::TrySendError;
+use tracing::{debug, error, instrument, warn};
 
 pub mod birthday_calendar;
 
@@ -184,10 +185,13 @@ impl SqliteAddressbookStore {
     }
 
     fn send_push_notification(&self, data: CollectionOperationInfo, topic: String) {
-        crate::push_queue::queue_push_notification(
-            &self.sender,
-            CollectionOperation { topic, data },
-        );
+        // A full queue drops the notification, clients still sync regularly.
+        // Closed means DAV Push is disabled.
+        if let Err(TrySendError::Full(_)) =
+            self.sender.try_send(CollectionOperation { topic, data })
+        {
+            debug!("DAV Push queue is full, dropping notification");
+        }
     }
 
     async fn get_addressbook_impl<'e, E: Executor<'e, Database = Sqlite>>(

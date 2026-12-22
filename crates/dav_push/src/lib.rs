@@ -59,8 +59,7 @@ pub enum DavPushError {
 }
 
 impl DavPushError {
-    /// The push service answered 404 or 410, so the subscription will never work again
-    /// (RFC 8030, section 7.3)
+    /// 404 and 410 mean the subscription is gone for good (RFC 8030, section 7.3)
     #[must_use]
     pub const fn is_subscription_gone(&self) -> bool {
         matches!(

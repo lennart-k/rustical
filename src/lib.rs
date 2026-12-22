@@ -141,7 +141,7 @@ pub async fn cmd_serve(
             shutdown_signal(),
         ));
     } else {
-        // Nothing reads the queue, closing it makes the stores skip push notifications
+        // Closing the unread queue makes the stores skip push notifications
         drop(update_recv);
     }
 
