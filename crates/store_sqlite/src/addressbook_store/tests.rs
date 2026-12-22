@@ -4,7 +4,8 @@ use rstest::rstest;
 use rustical_ical::AddressObject;
 use rustical_store::{Addressbook, AddressbookReadStore, AddressbookWriteStore};
 
-use crate::tests::{TestStoreContext, test_store_context};
+use crate::addressbook_store::SqliteAddressbookStore;
+use crate::tests::{TestDbFile, TestStoreContext, test_store_context};
 
 #[rstest]
 #[tokio::test]
@@ -90,6 +91,179 @@ async fn test_sync_full(
                 newtoken, synctoken_after,
                 "since we're not doing syncs in batches the new synctoken must match the collection's synctoken"
             );
+        }
+    }
+}
+
+/// A sync reads the change log, the addressbook's token and the objects. A write committed while
+/// it runs must either be in its answer or not be covered by the token it returns: else a client
+/// syncing on from that token never gets the object.
+#[tokio::test]
+async fn test_sync_changes_misses_no_concurrent_write() {
+    let file = TestDbFile::new().await;
+    let db = &file.db;
+    let (send, _recv) = tokio::sync::mpsc::channel(8);
+    let addr_store = SqliteAddressbookStore::new(db.clone(), send, false);
+    addr_store
+        .insert_addressbook(Addressbook {
+            id: "addr".to_owned(),
+            principal: "user".to_owned(),
+            displayname: None,
+            description: None,
+            deleted_at: None,
+            synctoken: 0,
+            push_topic: "topic".to_owned(),
+        })
+        .await
+        .unwrap();
+    let object = |id: &str| {
+        AddressObject::from_vcf(format!(
+            "BEGIN:VCARD\r\nVERSION:4.0\r\nUID:{id}\r\nFN:{id}\r\nEND:VCARD\r\n"
+        ))
+        .unwrap()
+    };
+    addr_store
+        .put_object("user", "addr", "a", object("a"), false)
+        .await
+        .unwrap();
+
+    // Every point at which the sync's connection makes progress, one after the other: there it
+    // waits until another connection has committed a new object
+    let mut reader = db.acquire().await.unwrap();
+    let mut token = 1;
+    let mut step = 0;
+    loop {
+        step += 1;
+        let id = format!("b{step}");
+        let (request_write, mut write_requested) = tokio::sync::mpsc::unbounded_channel();
+        let (written, wait_written) = std::sync::mpsc::channel();
+        let mut calls = 0;
+        reader
+            .lock_handle()
+            .await
+            .unwrap()
+            .set_progress_handler(1, move || {
+                calls += 1;
+                if calls == step {
+                    request_write.send(()).unwrap();
+                    wait_written.recv().unwrap();
+                }
+                true
+            });
+        let writer = tokio::spawn({
+            let addr_store = addr_store.clone();
+            let id = id.clone();
+            async move {
+                // None: the handler is gone without reaching this step
+                write_requested.recv().await?;
+                addr_store
+                    .put_object("user", "addr", &id, object(&id), false)
+                    .await
+                    .unwrap();
+                written.send(()).unwrap();
+                Some(())
+            }
+        });
+
+        let (changed, _, new_token) =
+            SqliteAddressbookStore::sync_changes_impl(&mut *reader, "user", "addr", token)
+                .await
+                .unwrap();
+        reader
+            .lock_handle()
+            .await
+            .unwrap()
+            .remove_progress_handler();
+        if writer.await.unwrap().is_none() {
+            break;
+        }
+
+        // What the returned token covers, a client syncing on from it never gets again
+        let (later, _, later_token) = addr_store
+            .sync_changes("user", "addr", new_token)
+            .await
+            .unwrap();
+        assert!(
+            changed
+                .iter()
+                .chain(&later)
+                .any(|(changed, _)| changed == &id),
+            "an object written at step {step} of the sync is lost"
+        );
+        token = later_token;
+    }
+    assert!(step > 1, "the sync never made progress");
+    drop(reader);
+}
+
+/// Writers and syncing clients at the same time, on an in-memory database (shared cache: table
+/// locks) and on a file (WAL): no write fails, and every client ends with every object
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn test_sync_changes_alongside_writes() {
+    let file = TestDbFile::new().await;
+    for db in [test_store_context().await.db, file.db.clone()] {
+        let (send, _recv) = tokio::sync::mpsc::channel(1);
+        let addr_store = SqliteAddressbookStore::new(db, send, false);
+        addr_store
+            .insert_addressbook(Addressbook {
+                id: "addr".to_owned(),
+                principal: "user".to_owned(),
+                displayname: None,
+                description: None,
+                deleted_at: None,
+                synctoken: 0,
+                push_topic: "topic".to_owned(),
+            })
+            .await
+            .unwrap();
+
+        let writers: Vec<_> = (0..4)
+            .map(|writer| {
+                let addr_store = addr_store.clone();
+                tokio::spawn(async move {
+                    for i in 0..50 {
+                        let id = format!("w{writer}-{i}");
+                        let object = AddressObject::from_vcf(format!(
+                            "BEGIN:VCARD\r\nVERSION:4.0\r\nUID:{id}\r\nFN:{id}\r\nEND:VCARD\r\n"
+                        ))
+                        .unwrap();
+                        addr_store
+                            .put_object("user", "addr", &id, object, false)
+                            .await
+                            .unwrap();
+                    }
+                })
+            })
+            .collect();
+        let syncers: Vec<_> = (0..4)
+            .map(|_| {
+                let addr_store = addr_store.clone();
+                tokio::spawn(async move {
+                    let mut ids = HashSet::new();
+                    let mut token = 0;
+                    for _ in 0..50 {
+                        let (changed, _, new_token) = addr_store
+                            .sync_changes("user", "addr", token)
+                            .await
+                            .unwrap();
+                        ids.extend(changed.into_iter().map(|(id, _)| id));
+                        token = new_token;
+                    }
+                    (ids, token)
+                })
+            })
+            .collect();
+        for writer in writers {
+            writer.await.unwrap();
+        }
+        for syncer in syncers {
+            let (mut ids, token) = syncer.await.unwrap();
+            let (changed, _, _) = addr_store
+                .sync_changes("user", "addr", token)
+                .await
+                .unwrap();
+            ids.extend(changed.into_iter().map(|(id, _)| id));
+            assert_eq!(ids.len(), 200);
         }
     }
 }

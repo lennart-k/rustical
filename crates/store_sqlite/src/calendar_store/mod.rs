@@ -728,6 +728,13 @@ impl SqliteCalendarStore {
 
         let mut conn = acquire.acquire().await.map_err(crate::Error::from)?;
 
+        // The token first, the change log after it, each in its own statement (no read
+        // transaction: on a shared-cache database its table locks would deadlock writers).
+        // Every change up to the token is then in the list; a change after it may be too,
+        // and is reported again by the next sync. Read the other way round, a write committed
+        // in between was counted in the token but missing from the list, for good.
+        let calendar = Self::get_calendar_impl(&mut *conn, principal, cal_id, false).await?;
+
         let changes = sqlx::query_as!(
             Row,
             r#"
@@ -751,8 +758,6 @@ impl SqliteCalendarStore {
         .fetch_all(&mut *conn)
         .await
         .map_err(crate::Error::from)?;
-
-        let calendar = Self::get_calendar_impl(&mut *conn, principal, cal_id, false).await?;
 
         let mut updated_objects = vec![];
         let mut deleted_objects = vec![];
