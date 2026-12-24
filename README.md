@@ -40,6 +40,7 @@ a CalDAV/CardDAV server
 - [Home Assistant integration](https://www.home-assistant.io/integrations/caldav/)
 - [Thunderbird](https://www.thunderbird.net)
 - [Chiri](https://github.com/SapphoSys/chiri) (tested by @SapphoSys)
+- [Deckloud Calendar](https://deckloud.com/calendar/)
 
 ## Contributing
 
