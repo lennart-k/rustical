@@ -1,6 +1,8 @@
-use crate::Error;
 use crate::calendar::CalendarResourceService;
+use crate::error::UidConflict;
+use crate::{CalDavPrincipalUri, Error};
 use axum::{
+    Extension,
     extract::{Path, State},
     response::{IntoResponse, Response},
 };
@@ -8,6 +10,8 @@ use axum_extra::TypedHeader;
 use caldata::IcalParser;
 use http::StatusCode;
 use rustical_dav::header::Overwrite;
+use rustical_dav::resource::PrincipalUri;
+use rustical_dav::rfc_3986_percent_encode;
 use rustical_dav_push::DavPushStore;
 use rustical_ical::CalendarObjectType;
 use rustical_store::{Calendar, CalendarMetadata, CalendarStore, auth::Principal};
@@ -18,6 +22,7 @@ pub async fn route_import<C: CalendarStore, DP: DavPushStore>(
     Path((principal, cal_id)): Path<(String, String)>,
     user: Principal,
     State(resource_service): State<CalendarResourceService<C, DP>>,
+    Extension(puri): Extension<CalDavPrincipalUri>,
     overwrite: Option<TypedHeader<Overwrite>>,
     body: String,
 ) -> Result<Response, Error> {
@@ -96,10 +101,19 @@ pub async fn route_import<C: CalendarStore, DP: DavPushStore>(
         components: cal_components,
     };
 
+    // The request URI is the calendar's: the href of a conflicting object must be absolute
+    let collection = format!(
+        "{}{}",
+        puri.principal_uri(&new_cal.principal),
+        rfc_3986_percent_encode(&new_cal.id)
+    );
     let cal_store = resource_service.cal_store;
-    cal_store
-        .import_calendar(new_cal, objects, overwrite)
-        .await?;
+    let imported = cal_store.import_calendar(new_cal, objects, overwrite).await;
+    if let Err(rustical_store::Error::UidConflict(object_id)) = &imported {
+        let href = format!("{collection}/{}.ics", rfc_3986_percent_encode(object_id));
+        return Ok(UidConflict::new(href).into_response());
+    }
+    imported?;
 
     Ok(StatusCode::OK.into_response())
 }

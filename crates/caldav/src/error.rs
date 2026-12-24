@@ -4,7 +4,8 @@ use axum::{
 };
 use headers::{ContentType, HeaderMapExt};
 use http::StatusCode;
-use rustical_xml::{XmlSerialize, XmlSerializeRoot};
+use rustical_dav::rfc_3986_percent_encode;
+use rustical_xml::{XmlRootTag, XmlSerialize, XmlSerializeRoot};
 use tracing::error;
 
 #[derive(Debug, thiserror::Error, XmlSerialize)]
@@ -90,6 +91,12 @@ impl Error {
 
 impl IntoResponse for Error {
     fn into_response(self) -> axum::response::Response {
+        if let Self::StoreError(rustical_store::Error::UidConflict(object_id)) = self {
+            // Relative to the request URI (RFC 4918 section 8.3): a PUT names an object of the
+            // same calendar
+            let href = format!("{}.ics", rfc_3986_percent_encode(&object_id));
+            return UidConflict::new(href).into_response();
+        }
         if let Self::PreconditionFailed(precondition) = self {
             return precondition.into_response();
         }
@@ -97,5 +104,48 @@ impl IntoResponse for Error {
             error!("{self}");
         }
         (self.status_code(), self.to_string()).into_response()
+    }
+}
+
+/// The CALDAV:no-uid-conflict precondition (RFC 4791 section 5.3.2.1) with the href of the object
+/// that already has the UID (`href`). Its own root element: the href inside must stay in the DAV: namespace.
+#[derive(Debug, XmlSerialize, XmlRootTag)]
+#[xml(root = "error", ns = "rustical_dav::namespace::NS_DAV")]
+#[xml(ns_prefix(
+    rustical_dav::namespace::NS_DAV = "",
+    rustical_dav::namespace::NS_CALDAV = "CAL"
+))]
+pub struct UidConflict {
+    #[xml(ns = "rustical_dav::namespace::NS_CALDAV")]
+    no_uid_conflict: UidConflictHref,
+}
+
+#[derive(Debug, XmlSerialize)]
+struct UidConflictHref {
+    #[xml(ns = "rustical_dav::namespace::NS_DAV")]
+    href: String,
+}
+
+impl UidConflict {
+    #[must_use]
+    pub const fn new(href: String) -> Self {
+        Self {
+            no_uid_conflict: UidConflictHref { href },
+        }
+    }
+}
+
+impl IntoResponse for UidConflict {
+    fn into_response(self) -> axum::response::Response {
+        let Ok(output) = self.serialize_to_string() else {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "IO error when serialising output",
+            )
+                .into_response();
+        };
+        let mut res = Response::builder().status(StatusCode::CONFLICT);
+        res.headers_mut().unwrap().typed_insert(ContentType::xml());
+        res.body(Body::from(output)).unwrap()
     }
 }
