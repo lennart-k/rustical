@@ -88,6 +88,41 @@ For group collections set the user to `<user>$<group>` as described in the `Prin
 - Specify the root path of RustiCal
 - Thunderbird will properly discover group calendars
 
+## Calendar subscriptions (including Outlook for Windows)
+
+Open the calendar in the RustiCal frontend and create a calendar share. Give the
+share a name and choose full details or busy times only. Copy the HTTPS URL
+immediately using the Copy button or by selecting the link: it is shown once
+and cannot be recovered later. Add it in Outlook
+as an internet calendar subscription. Each calendar, including a birthday
+calendar, can have multiple independently revocable shares.
+
+The link is a secret: anyone who knows it can read and forward the calendar.
+Use HTTPS, protect database backups and configure reverse proxies and access
+logs not to record the `/calendar-share/` URL. RustiCal does not log the share
+token in its own request traces. Revoke a share on the calendar page if its
+link is exposed. Deleting a calendar or its underlying addressbook permanently
+revokes its shares, even when it is later restored. Revocation cannot erase
+data already saved by a subscriber.
+
+The past and future limits are independent numbers of calendar days; leave a
+field empty for no limit. Zero means today. The calendar's timezone determines
+the day boundaries, or UTC if it has no timezone. Overlapping individual
+events are included in full. A recurring series is included in full if any
+occurrence overlaps, so it can also reveal occurrences outside the window.
+Undated tasks and journals are included even with a limit. Busy-only shares
+contain no task or journal details.
+
+Each request reads the current calendar; Outlook determines its own refresh
+interval and may show older data between refreshes. Unsupported or overly
+complex recurrence and timezone cases fail the request rather than returning
+an incomplete or potentially disclosing export. For example, `THISANDFUTURE`
+recurrence overrides and period-valued `RDATE` are not currently supported
+when filtering. Filtering also rejects timed events with durations of at least
+one day in a non-UTC timezone, since nominal and exact day durations cannot
+be distinguished reliably across daylight-saving changes. Busy-only shares
+reject mixed transparent/opaque series.
+
 ## KDE Kontact / Merkuro
 
 - Open Kontakt and go to `Settings -> Configure Kontact... -> Calendar -> General -> Calendars -> Add...`

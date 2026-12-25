@@ -1,6 +1,7 @@
 #![warn(clippy::all, clippy::pedantic, clippy::nursery)]
 pub mod addressbook;
 pub mod addressbook_store;
+pub mod calendar_share;
 pub mod calendar_store;
 pub mod error;
 pub use error::Error;
@@ -14,6 +15,7 @@ pub mod synctoken;
 pub mod tests;
 
 pub use addressbook_store::*;
+pub use calendar_share::*;
 pub use calendar_store::*;
 pub use combined_calendar_store::{CombinedCalendarStore, PrefixedCalendarStore};
 pub use secret::Secret;
