@@ -460,14 +460,14 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
 name = "caldata"
-version = "0.19.1"
+version = "0.20.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "495ac1a091f7da41131498ff19fbbb2ada932330cdb1d0d73919bbc59c3b8a49"
+checksum = "978b012e224295848011ebea44743469f9a1c0f96e107a02c8cf482a9320d112"
 dependencies = [
  "chrono",
  "chrono-tz",
  "derive_more",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "lazy_static",
  "log",
  "paste",

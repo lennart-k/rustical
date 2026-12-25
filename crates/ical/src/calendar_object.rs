@@ -1,6 +1,7 @@
 use std::sync::OnceLock;
 
 use crate::Error;
+use caldata::property::IcalVersion;
 use caldata::{CalendarInnerData, IcalCalendarObject};
 use caldata::{IcalObjectParser, generator::Emitter, parser::ParserOptions};
 use derive_more::Display;
@@ -72,7 +73,7 @@ impl CalendarObject {
     // This function parses iCalendar data but doesn't cache it
     // This is meant for iCalendar data coming from outside that might need to be normalised.
     // For example if timezones are omitted this can be fixed by this function.
-    pub fn import(ics: &str, options: Option<ParserOptions>) -> Result<Self, Error> {
+    pub fn import(ics: &str, options: Option<ParserOptions<IcalVersion>>) -> Result<Self, Error> {
         let parser =
             IcalObjectParser::from_slice(ics.as_bytes()).with_options(options.unwrap_or_default());
         let inner = parser.expect_one()?;

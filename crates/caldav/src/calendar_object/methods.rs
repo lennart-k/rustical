@@ -134,6 +134,7 @@ pub async fn put_event<C: CalendarStore>(
         &body,
         Some(ParserOptions {
             rfc7809: config.rfc7809,
+            version: None,
         }),
     ) {
         Ok(object) => object,
