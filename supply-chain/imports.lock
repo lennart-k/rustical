@@ -100,8 +100,8 @@ user-login = "Darksonn"
 user-name = "Alice Ryhl"
 
 [[publisher.cc]]
-version = "1.15.0"
-when = "2026-12-18"
+version = "1.16.0"
+when = "2026-12-25"
 trusted-publisher = "github:rust-lang/cc-rs"
 
 [[publisher.cfg-if]]
@@ -636,8 +636,8 @@ user-login = "seanmonstar"
 user-name = "Sean McArthur"
 
 [[publisher.rustix]]
-version = "1.1.6"
-when = "2026-10-27"
+version = "1.1.7"
+when = "2026-12-22"
 user-id = 6825
 user-login = "sunfishcode"
 user-name = "Dan Gohman"
@@ -783,8 +783,8 @@ user-login = "dtolnay"
 user-name = "David Tolnay"
 
 [[publisher.thiserror]]
-version = "2.0.21"
-when = "2026-09-23"
+version = "2.0.24"
+when = "2026-12-23"
 user-id = 3618
 user-login = "dtolnay"
 user-name = "David Tolnay"
@@ -797,8 +797,8 @@ user-login = "dtolnay"
 user-name = "David Tolnay"
 
 [[publisher.thiserror-impl]]
-version = "2.0.21"
-when = "2026-09-23"
+version = "2.0.24"
+when = "2026-12-23"
 user-id = 3618
 user-login = "dtolnay"
 user-name = "David Tolnay"
@@ -811,8 +811,8 @@ user-login = "robertbastian"
 user-name = "Robert Bastian"
 
 [[publisher.tokio]]
-version = "1.54.2"
-when = "2026-12-11"
+version = "1.55.0"
+when = "2026-12-20"
 user-id = 6741
 user-login = "Darksonn"
 user-name = "Alice Ryhl"
@@ -979,8 +979,8 @@ user-login = "hsivonen"
 user-name = "Henri Sivonen"
 
 [[publisher.uuid]]
-version = "1.29.3"
-when = "2026-11-17"
+version = "1.30.0"
+when = "2026-12-22"
 user-id = 3204
 user-login = "KodrAus"
 user-name = "Ashley Mannix"
