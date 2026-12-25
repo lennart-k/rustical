@@ -140,6 +140,9 @@ pub async fn cmd_serve(
             dav_push_store.clone(),
             shutdown_signal(),
         ));
+    } else {
+        // Closing the unread queue makes the stores skip push notifications
+        drop(update_recv);
     }
 
     let app = make_app(

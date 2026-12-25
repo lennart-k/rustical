@@ -14,7 +14,8 @@ use rustical_store::{CollectionOperation, CollectionOperationInfo};
 use sqlx::types::chrono::NaiveDateTime;
 use sqlx::{Acquire, Executor, Sqlite, SqlitePool, Transaction};
 use tokio::sync::mpsc::Sender;
-use tracing::{error, error_span, instrument, warn};
+use tokio::sync::mpsc::error::TrySendError;
+use tracing::{debug, error, instrument, warn};
 
 #[cfg(test)]
 mod tests;
@@ -173,11 +174,12 @@ impl SqliteCalendarStore {
     }
 
     fn send_push_notification(&self, data: CollectionOperationInfo, topic: String) {
-        if let Err(err) = self.sender.try_send(CollectionOperation { topic, data }) {
-            error_span!(
-                "Error trying to send calendar update notification:",
-                err = format!("{err}"),
-            );
+        // A full queue drops the notification, clients still sync regularly.
+        // Closed means DAV Push is disabled.
+        if let Err(TrySendError::Full(_)) =
+            self.sender.try_send(CollectionOperation { topic, data })
+        {
+            debug!("DAV Push queue is full, dropping notification");
         }
     }
 
