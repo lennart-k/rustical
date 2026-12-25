@@ -1,4 +1,4 @@
-use std::fmt::Display;
+use std::{fmt::Display, str::FromStr};
 
 use rustical_xml::ValueSerialize;
 use serde::{Deserialize, Serialize};
@@ -20,10 +20,10 @@ pub enum PrincipalType {
     // X-Name, IANA-token
 }
 
-impl TryFrom<&str> for PrincipalType {
-    type Error = InvalidPrincipalTypeError;
+impl FromStr for PrincipalType {
+    type Err = InvalidPrincipalTypeError;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         Ok(match value {
             "INDIVIDUAL" => Self::Individual,
             "GROUP" => Self::Group,

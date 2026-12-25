@@ -4,11 +4,12 @@ use pbkdf2::Params;
 use rand::rngs::SysRng;
 use rustical_store::{
     Error, Secret,
-    auth::{AppToken, AuthenticationProvider, Principal},
+    auth::{AppToken, AuthenticationProvider, Principal, PrincipalType},
 };
 use sqlx::{SqlitePool, types::Json};
 use std::{
     collections::HashMap,
+    str::FromStr,
     sync::{Arc, Mutex, PoisonError},
     time::{Duration, Instant},
 };
@@ -35,7 +36,7 @@ impl TryFrom<PrincipalRow> for Principal {
             id: value.id,
             displayname: value.displayname,
             password: value.password_hash.map(Secret::from),
-            principal_type: value.principal_type.as_str().try_into()?,
+            principal_type: PrincipalType::from_str(value.principal_type.as_str())?,
             memberships: value
                 .memberships
                 .map_or_default(|val| val.0)
