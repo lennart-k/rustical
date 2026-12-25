@@ -9,21 +9,21 @@ expression: body
         <propstat>
             <prop>
                 <getetag>&quot;ea0bf4a2ce7ef84606a4cf9235776dbc11b3e7ce351ddf35f27cbc0088acca7e&quot;</getetag>
-                <CARD:address-data>BEGIN:VCARD
-VERSION:3.0
-FN:Cyrus Daboo
-N:Daboo;Cyrus
-ADR;TYPE=POSTAL:;2822 Email HQ;Suite 2821;RFCVille;PA;15213;USA
-EMAIL;TYPE=INTERNET,PREF:cyrus@example.com
-NICKNAME:me
-NOTE:Example VCard.
-ORG:Self Employed
-TEL;TYPE=WORK,VOICE:412 605 0499
-TEL;TYPE=FAX:412 605 0705
-URL:http://www.example.com
-UID:1234-5678-9000-1
-END:VCARD
-        </CARD:address-data>
+                <CARD:address-data>BEGIN:VCARD&#13;
+VERSION:3.0&#13;
+UID:1234-5678-9000-1&#13;
+N:Daboo;Cyrus&#13;
+FN:Cyrus Daboo&#13;
+ADR;TYPE=POSTAL:;2822 Email HQ;Suite 2821;RFCVille;PA;15213;USA&#13;
+EMAIL;TYPE=INTERNET,PREF:cyrus@example.com&#13;
+NICKNAME:me&#13;
+NOTE:Example VCard.&#13;
+ORG:Self Employed&#13;
+TEL;TYPE=WORK,VOICE:412 605 0499&#13;
+TEL;TYPE=FAX:412 605 0705&#13;
+URL:http://www.example.com&#13;
+END:VCARD&#13;
+</CARD:address-data>
             </prop>
             <status>HTTP/1.1 200 OK</status>
         </propstat>

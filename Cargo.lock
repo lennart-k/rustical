@@ -3705,6 +3705,7 @@ dependencies = [
  "chrono",
  "derive_more",
  "futures-util",
+ "headers",
  "http",
  "insta",
  "percent-encoding",

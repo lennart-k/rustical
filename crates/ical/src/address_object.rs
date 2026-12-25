@@ -8,7 +8,7 @@ use caldata::{
         Calscale, IcalCALSCALEProperty, IcalDTENDProperty, IcalDTSTAMPProperty,
         IcalDTSTARTProperty, IcalPRODIDProperty, IcalRRULEProperty, IcalSUMMARYProperty,
         IcalUIDProperty, IcalVERSIONProperty, IcalVersion, VcardANNIVERSARYProperty,
-        VcardBDAYProperty, VcardFNProperty,
+        VcardBDAYProperty, VcardFNProperty, VcardVersion,
     },
     types::{CalDate, CalDateOrDateTime, PartialDate},
 };
@@ -51,6 +51,33 @@ impl AddressObject {
             "\"{}\"",
             hasher.finalize().as_slice().encode_hex::<String>()
         )
+    }
+
+    #[must_use]
+    pub fn serialise(&self, content_type: &str, version: &str) -> String {
+        // TODO: Make nice
+        // Try to convert to the wanted version.
+        // For now just fallback to existing data when things go wrong
+        match (content_type, version) {
+            ("text/vcard", "4.0") => self
+                .inner
+                .clone()
+                .to_version(&VcardVersion::Version4_0)
+                .map_or_else(
+                    |_| self.get_vcf().to_owned(),
+                    |vcard| vcard.generate_string(),
+                ),
+            ("text/vcard", "3.0") => self
+                .inner
+                .clone()
+                .to_version(&VcardVersion::Version3_0)
+                .map_or_else(
+                    |_| self.get_vcf().to_owned(),
+                    |vcard| vcard.generate_string(),
+                ),
+            // While we sort this out use the existing data as fallback
+            _ => self.get_vcf().to_owned(),
+        }
     }
 
     #[must_use]

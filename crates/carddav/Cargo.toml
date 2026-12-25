@@ -33,6 +33,7 @@ percent-encoding.workspace = true
 caldata.workspace = true
 strum.workspace = true
 strum_macros.workspace = true
+headers.workspace = true
 
 [dev-dependencies]
 insta.workspace = true
