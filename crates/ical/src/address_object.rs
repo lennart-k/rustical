@@ -16,7 +16,7 @@ use chrono::{NaiveDate, Utc};
 use hex::ToHex;
 use sha2::{Digest, Sha256};
 use std::str::FromStr;
-use std::{collections::BTreeMap, sync::OnceLock};
+use std::sync::OnceLock;
 
 #[derive(Debug, Clone)]
 pub struct AddressObject {
@@ -95,9 +95,16 @@ impl AddressObject {
         let event = IcalEventBuilder {
             content_lines: vec![
                 IcalDTSTAMPProperty(Utc::now().into(), vec![].into()).into(),
-                IcalDTSTARTProperty(CalDateOrDateTime::Date(CalDate(dtstart)), vec![].into())
-                    .into(),
-                IcalDTENDProperty(CalDateOrDateTime::Date(CalDate(end_date)), vec![].into()).into(),
+                IcalDTSTARTProperty(
+                    CalDateOrDateTime::Date(CalDate(dtstart)),
+                    vec![("VALUE".to_owned(), vec!["DATE".to_owned()])].into(),
+                )
+                .into(),
+                IcalDTENDProperty(
+                    CalDateOrDateTime::Date(CalDate(end_date)),
+                    vec![("VALUE".to_owned(), vec!["DATE".to_owned()])].into(),
+                )
+                .into(),
                 IcalUIDProperty(uid, vec![].into()).into(),
                 IcalRRULEProperty(
                     caldata::rrule::RRule::from_str("FREQ=YEARLY").unwrap(),
@@ -144,7 +151,7 @@ impl AddressObject {
                     .into(),
                 ],
                 inner: Some(caldata::CalendarInnerDataBuilder::Event(vec![event])),
-                vtimezones: BTreeMap::default(),
+                vtimezones: Vec::new(),
             }
             .build(&ParserOptions::default(), None)?
             .into(),
@@ -192,5 +199,30 @@ END:VCARD"
                 .to_string(),
         )
         .unwrap()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::AddressObject;
+
+    #[test]
+    pub fn test_birthday_anniversary() {
+        let vcard = AddressObject::from_vcf(
+            r"BEGIN:VCARD
+VERSION:4.0
+FN:John Doe
+N:Doe;John;;;,
+BDAY:--0203
+ANNIVERSARY:--0303
+GENDER:M
+UID:amazing-uid
+END:VCARD"
+                .to_string(),
+        )
+        .unwrap();
+
+        let _anniversary = vcard.get_anniversary_object().unwrap().unwrap();
+        let _bday = vcard.get_birthday_object().unwrap().unwrap();
     }
 }

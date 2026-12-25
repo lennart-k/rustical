@@ -1,7 +1,11 @@
 use std::borrow::Cow;
 
 use super::{ParamFilterElement, TimeRangeElement};
-use caldata::{parser::ContentLine, types::CalDateTime};
+use caldata::{
+    parser::{ContentLine, ParseProp},
+    property::IcalVersion,
+    types::CalDateTime,
+};
 use rustical_dav::xml::TextMatchElement;
 use rustical_ical::UtcDateTime;
 use rustical_xml::XmlDeserialize;
@@ -35,7 +39,8 @@ impl PropFilterElement {
     pub fn match_property(&self, property: &ContentLine) -> bool {
         if let Some(TimeRangeElement { start, end }) = &self.time_range {
             // TODO: Respect timezones
-            let Ok(timestamp) = CalDateTime::parse_prop(property, None) else {
+            let Ok(timestamp) = CalDateTime::parse_prop(property, None, &IcalVersion::default())
+            else {
                 return false;
             };
             let timestamp = timestamp.utc();
