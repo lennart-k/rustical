@@ -141,7 +141,7 @@ insta.workspace = true
 similar-asserts.workspace = true
 tempfile = "3.27"
 reqwest = { workspace = true, features = ["cookies", "form"] }
-figment = { version = "0.10", features = ["env", "toml", "test"] }
+figment = { version = "0.11", features = ["env", "toml", "test"] }
 
 [dependencies]
 rustical_store.workspace = true
@@ -178,7 +178,7 @@ tracing-subscriber = { version = "0.3", features = [
   "fmt",
   "registry",
 ] }
-figment = { version = "0.10", features = ["env", "toml"] }
+figment = { version = "0.11", features = ["env", "toml"] }
 tower-sessions.workspace = true
 rpassword.workspace = true
 tower.workspace = true
