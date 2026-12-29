@@ -539,14 +539,14 @@ END:VCARD
             <C:addressbook-multiget xmlns:D="DAV:"
                                     xmlns:C="urn:ietf:params:xml:ns:carddav">
                 <D:prop>
-                <D:getetag/>
-                <C:address-data>
-                    <C:prop name="VERSION"/>
-                    <C:prop name="UID"/>
-                    <C:prop name="NICKNAME"/>
-                    <C:prop name="EMAIL"/>
-                    <C:prop name="FN"/>
-                </C:address-data>
+                    <D:getetag/>
+                    <C:address-data>
+                        <C:prop name="VERSION"/>
+                        <C:prop name="UID"/>
+                        <C:prop name="NICKNAME"/>
+                        <C:prop name="EMAIL"/>
+                        <C:prop name="FN"/>
+                    </C:address-data>
                 </D:prop>
                 <D:href>{url}/newcard.vcf</D:href>
                 <D:href>/home/bernard/addressbook/vcf1.vcf</D:href>
