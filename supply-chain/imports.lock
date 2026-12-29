@@ -537,8 +537,8 @@ user-login = "JohnTitor"
 user-name = "Yuki Okushi"
 
 [[publisher.proc-macro2]]
-version = "1.0.107"
-when = "2026-07-19"
+version = "1.0.113"
+when = "2026-12-27"
 user-id = 3618
 user-login = "dtolnay"
 user-name = "David Tolnay"
