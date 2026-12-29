@@ -9,6 +9,7 @@ use axum_extra::TypedHeader;
 use headers::{HeaderMapExt, UserAgent};
 use http::header::CONNECTION;
 use http::{HeaderValue, StatusCode};
+use rustical_api::api_router;
 use rustical_caldav::{CalDavConfig, caldav_router};
 use rustical_carddav::carddav_router;
 use rustical_dav_push::DavPushStore;
@@ -101,6 +102,13 @@ pub fn make_app<
             auth_provider.clone(),
             addr_store.clone(),
             dav_push_store.clone(),
+        ))
+        .merge(api_router(
+            "/api",
+            auth_provider.clone(),
+            combined_cal_store.clone(),
+            addr_store.clone(),
+            oidc_config.clone(),
         ));
 
     // GNOME Accounts needs to discover a WebDAV Files endpoint to complete the setup

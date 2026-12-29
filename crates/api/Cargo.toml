@@ -1,0 +1,44 @@
+[package]
+name = "rustical_api"
+version.workspace = true
+rust-version.workspace = true
+edition.workspace = true
+description.workspace = true
+repository.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+default = []
+
+[dependencies]
+utoipa-axum = "0.3"
+utoipa = "6.0"
+tower.workspace = true
+http.workspace = true
+axum.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+rustical_store.workspace = true
+rustical_ical.workspace = true
+futures-core.workspace = true
+hex.workspace = true
+mime_guess.workspace = true
+rand.workspace = true
+chrono.workspace = true
+chrono-humanize.workspace = true
+uuid.workspace = true
+url.workspace = true
+tracing.workspace = true
+rustical_oidc.workspace = true
+axum-extra.workspace = true
+headers.workspace = true
+tower-sessions.workspace = true
+percent-encoding.workspace = true
+tower-http = { workspace = true, optional = true }
+vtimezones-rs.workspace = true
+serde_json.workspace = true
+itertools.workspace = true
+rustical_dav.workspace = true
