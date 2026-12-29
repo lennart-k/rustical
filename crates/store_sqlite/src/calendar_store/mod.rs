@@ -728,6 +728,10 @@ impl SqliteCalendarStore {
 
         let mut conn = acquire.acquire().await.map_err(crate::Error::from)?;
 
+        let new_synctoken = Self::get_calendar_impl(&mut *conn, principal, cal_id, false)
+            .await?
+            .synctoken;
+
         let changes = sqlx::query_as!(
             Row,
             r#"
@@ -752,8 +756,6 @@ impl SqliteCalendarStore {
         .await
         .map_err(crate::Error::from)?;
 
-        let calendar = Self::get_calendar_impl(&mut *conn, principal, cal_id, false).await?;
-
         let mut updated_objects = vec![];
         let mut deleted_objects = vec![];
 
@@ -767,7 +769,7 @@ impl SqliteCalendarStore {
             }
         }
 
-        Ok((updated_objects, deleted_objects, calendar.synctoken))
+        Ok((updated_objects, deleted_objects, new_synctoken))
     }
 
     async fn prune_deleted_objects_impl<'e, E: Executor<'e, Database = Sqlite>>(
