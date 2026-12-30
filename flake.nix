@@ -28,6 +28,8 @@
               just
               # For frontend modules
               deno
+              nodejs
+              pnpm
 
               cargo-vet
               cargo-about

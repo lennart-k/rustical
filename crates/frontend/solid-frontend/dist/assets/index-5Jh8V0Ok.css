@@ -1,0 +1,49 @@
+._card_1l6mo_1 {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 2em;
+}
+._login_hl45j_1 {
+  max-width: 400px;
+
+  form {
+    display: flex;
+    flex-direction: column;
+  }
+
+  ._formField_hl45j_9 {
+    margin: 1em 0;
+  }
+}
+._button_1lxth_1 {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--background-color-03);
+  padding: .5em 1em;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: .9em;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--background-color-02);
+    border-color: color-mix(in srgb, var(--border), var(--text) 15%);
+  }
+
+  &._delete_1lxth_17, &._cancel_1lxth_17 {
+    background: color-mix(in srgb, var(--danger), transparent 90%);
+    border-color: color-mix(in srgb, var(--danger), transparent 60%);
+    color: var(--danger);
+
+    &:hover {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+    }
+  }
+}
+._login_10mbk_1 {
+  max-width: 400px;
+  margin: 5em auto 3em;
+}

@@ -88,8 +88,6 @@ derive_more = { version = "2.1", features = [
   "constructor",
   "display",
 ] }
-askama = { version = "0.16", features = ["serde_json"] }
-askama_web = { version = "0.16", features = ["axum-0.8"] }
 sqlx = { version = "0.9", default-features = false, features = [
   "sqlx-sqlite",
   "uuid",

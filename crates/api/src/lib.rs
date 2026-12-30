@@ -1,21 +1,27 @@
 #![warn(clippy::all, clippy::pedantic, clippy::nursery)]
-use axum::{Extension, Json, Router};
+use axum::{
+    Extension, Json, Router,
+    response::{IntoResponse, Response},
+};
+use http::StatusCode;
 use rustical_oidc::OidcConfig;
 use rustical_store::{
     AddressbookStore, CalendarStore, PrefixedCalendarStore,
-    auth::{AuthenticationProvider, middleware::AuthenticationLayer},
+    auth::{AuthenticationProvider, Principal, PrincipalType, middleware::AuthenticationLayer},
 };
+use serde::Deserialize;
 use std::sync::Arc;
-use utoipa::OpenApi;
+use tower_sessions::Session;
+use tracing::warn;
+use utoipa::{
+    OpenApi, ToSchema,
+    openapi::{Object, ObjectBuilder, Type},
+};
 use utoipa_axum::{router::OpenApiRouter, routes};
-
-#[derive(OpenApi)]
-#[openapi(paths(get_openapi))]
-struct ApiDoc;
 
 #[utoipa::path(
     get,
-    path = "/api-docs/openapi.json",
+    path = "/openapi.json",
     responses(
         (status = 200, description = "JSON file", body = ())
     )
@@ -27,13 +33,80 @@ async fn get_openapi(
 }
 
 #[derive(utoipa::ToSchema, serde::Serialize)]
-struct User {
-    id: i32,
+struct OidcOptions {
+    name: String,
+    redirect_url: String,
 }
 
-#[utoipa::path(get, path = "", responses((status = OK, body = User)))]
-async fn get_user() -> Json<User> {
-    Json(User { id: 1 })
+#[derive(utoipa::ToSchema, serde::Serialize)]
+struct AuthOptions {
+    oidc: Option<OidcOptions>,
+}
+
+#[utoipa::path(get, path = "/options", responses((status = OK, body = AuthOptions)))]
+async fn get_auth_options(
+    Extension(oidc_config): Extension<Option<OidcConfig>>,
+) -> Json<AuthOptions> {
+    Json(AuthOptions {
+        oidc: oidc_config.map(|config| OidcOptions {
+            name: config.name,
+            redirect_url: "/frontend/login/oidc".to_owned(),
+        }),
+    })
+}
+
+#[derive(Deserialize, ToSchema)]
+struct PostLoginForm {
+    username: String,
+    password: String,
+}
+
+#[utoipa::path(
+    post,
+    path = "/login",
+    request_body(content = PostLoginForm, content_type = "application/json"),
+    responses((status = NO_CONTENT), (status = UNAUTHORIZED)))]
+async fn post_login<AP: AuthenticationProvider>(
+    Extension(auth_provider): Extension<Arc<AP>>,
+    session: Session,
+    Json(PostLoginForm { username, password }): Json<PostLoginForm>,
+) -> Response {
+    if let Ok(Some(user)) = auth_provider.validate_password(&username, &password).await {
+        session.insert("user", user.id).await.unwrap();
+        StatusCode::NO_CONTENT.into_response()
+    } else {
+        warn!("Failed password login attempt as {username}");
+        StatusCode::UNAUTHORIZED.into_response()
+    }
+}
+
+#[utoipa::path(post, path = "/logout", responses((status = NO_CONTENT)))]
+async fn post_logout(session: Session) -> Response {
+    session.remove_value("user").await.unwrap();
+    StatusCode::NO_CONTENT.into_response()
+}
+
+fn principal_type() -> Object {
+    ObjectBuilder::new().schema_type(Type::String).build()
+}
+
+#[derive(utoipa::ToSchema, serde::Serialize)]
+struct PrincipalInfo {
+    id: String,
+    displayname: Option<String>,
+    memberships: Vec<String>,
+    #[schema(schema_with = principal_type)]
+    principal_type: PrincipalType,
+}
+
+#[utoipa::path(get, path = "", responses((status = OK, body = PrincipalInfo)))]
+async fn get_user(principal: Principal) -> Json<PrincipalInfo> {
+    Json(PrincipalInfo {
+        id: principal.id,
+        displayname: principal.displayname,
+        memberships: principal.memberships,
+        principal_type: principal.principal_type,
+    })
 }
 
 pub fn api_router<
@@ -47,12 +120,24 @@ pub fn api_router<
     addr_store: Arc<AS>,
     oidc_config: Option<OidcConfig>,
 ) -> Router {
+    #[derive(OpenApi)]
+    struct ApiDoc;
+
+    let post_login = post_login::<AP>;
+
+    let auth_router = OpenApiRouter::new()
+        .routes(routes!(get_auth_options))
+        .routes(routes!(post_login))
+        .routes(routes!(post_logout));
     let user_router = OpenApiRouter::new().routes(routes!(get_user));
 
-    let (router, api) = OpenApiRouter::with_openapi(ApiDoc::openapi())
+    let (router, api) = OpenApiRouter::new()
         .routes(routes!(get_openapi))
+        .nest("/auth", auth_router)
         .nest("/user", user_router)
         .split_for_parts();
+
+    let api = ApiDoc::openapi().nest(prefix, api);
 
     let router = router
         .layer(AuthenticationLayer::new(auth_provider.clone()))

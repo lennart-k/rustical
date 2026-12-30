@@ -2,10 +2,7 @@ licenses:
   cargo about generate about.hbs > crates/frontend/public/assets/licenses.html
 
 frontend-dev:
-  cd crates/frontend/js-components && deno task dev
-
-frontend-build:
-  cd crates/frontend/js-components && deno task build
+  cd crates/frontend/solid-frontend && pnpx vite build --watch
 
 docs:
   mkdocs build --strict

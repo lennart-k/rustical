@@ -13,7 +13,6 @@ use rustical_api::api_router;
 use rustical_caldav::{CalDavConfig, caldav_router};
 use rustical_carddav::carddav_router;
 use rustical_dav_push::DavPushStore;
-use rustical_frontend::nextcloud_login::nextcloud_login_router;
 use rustical_frontend::{FrontendConfig, frontend_router};
 use rustical_oidc::OidcConfig;
 use rustical_store::auth::AuthenticationProvider;
@@ -106,8 +105,8 @@ pub fn make_app<
         .merge(api_router(
             "/api",
             auth_provider.clone(),
-            combined_cal_store.clone(),
-            addr_store.clone(),
+            combined_cal_store,
+            addr_store,
             oidc_config.clone(),
         ));
 
@@ -133,16 +132,14 @@ pub fn make_app<
     if frontend_config.enabled {
         router = router.merge(frontend_router(
             "/frontend",
-            auth_provider.clone(),
-            combined_cal_store,
-            addr_store,
+            auth_provider,
             frontend_config,
             oidc_config,
         ));
     }
 
     if nextcloud_login_config.enabled {
-        router = router.nest("/index.php/login/v2", nextcloud_login_router(auth_provider));
+        // router = router.nest("/index.php/login/v2", nextcloud_login_router(auth_provider));
     }
 
     if dav_push_enabled {

@@ -1,0 +1,12 @@
+.login {
+  max-width: 400px;
+
+  form {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .formField {
+    margin: 1em 0;
+  }
+}

@@ -9,7 +9,7 @@ use std::{
 use tokio::io::{AsyncRead, AsyncSeek};
 
 #[derive(Clone, RustEmbed, Default)]
-#[folder = "public"]
+#[folder = "solid-frontend/dist"]
 #[prefix = "/"]
 #[allow(dead_code)] // Since this is not used with the frontend-dev feature
 pub struct Assets;
