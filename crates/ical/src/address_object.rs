@@ -12,7 +12,7 @@ use caldata::{
     },
     types::{CalDate, CalDateOrDateTime, PartialDate},
 };
-use chrono::{NaiveDate, Utc};
+use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
 use hex::ToHex;
 use sha2::{Digest, Sha256};
 use std::str::FromStr;
@@ -85,6 +85,33 @@ impl AddressObject {
         self.vcf.get_or_init(|| self.inner.generate_string())
     }
 
+    /// DTSTAMP for a generated significant-date event.
+    ///
+    /// This must not be the current time: the event is regenerated on every
+    /// request, so a `now` timestamp changes the etag on every sync and
+    /// clients re-download the whole birthday calendar each time. Use the
+    /// contact's REV when present so the stamp only moves when the contact
+    /// does, and fall back to a fixed value otherwise.
+    fn significant_date_dtstamp(&self) -> DateTime<Utc> {
+        self.inner
+            .other_properties
+            .iter()
+            .find(|prop| prop.name.eq_ignore_ascii_case("REV"))
+            .and_then(|prop| {
+                let value = prop.value.trim();
+                DateTime::parse_from_rfc3339(value)
+                    .map(|dt| dt.with_timezone(&Utc))
+                    .ok()
+                    .or_else(|| {
+                        NaiveDateTime::parse_from_str(value, "%Y%m%dT%H%M%SZ")
+                            .or_else(|_| NaiveDateTime::parse_from_str(value, "%Y%m%dT%H%M%S"))
+                            .ok()
+                            .map(|dt| dt.and_utc())
+                    })
+            })
+            .unwrap_or_else(|| DateTime::from_timestamp(0, 0).expect("epoch is valid"))
+    }
+
     fn get_significant_date_object(
         &self,
         date: &PartialDate,
@@ -121,7 +148,7 @@ impl AddressObject {
 
         let event = IcalEventBuilder {
             content_lines: vec![
-                IcalDTSTAMPProperty(Utc::now().into(), vec![].into()).into(),
+                IcalDTSTAMPProperty(self.significant_date_dtstamp().into(), vec![].into()).into(),
                 IcalDTSTARTProperty(
                     CalDateOrDateTime::Date(CalDate(dtstart)),
                     vec![("VALUE".to_owned(), vec!["DATE".to_owned()])].into(),
@@ -251,5 +278,29 @@ END:VCARD"
 
         let _anniversary = vcard.get_anniversary_object().unwrap().unwrap();
         let _bday = vcard.get_birthday_object().unwrap().unwrap();
+    }
+
+    #[test]
+    pub fn test_birthday_dtstamp_uses_contact_rev() {
+        let vcf = r"BEGIN:VCARD
+VERSION:4.0
+FN:John Doe
+BDAY:--0203
+REV:20140301T221110Z
+UID:amazing-uid
+END:VCARD";
+        let vcard = AddressObject::from_vcf(vcf.to_string()).unwrap();
+        let bday = vcard.get_birthday_object().unwrap().unwrap();
+        assert!(
+            bday.get_ics().contains("DTSTAMP:20140301T221110Z"),
+            "generated birthday event should carry the contact REV as DTSTAMP, got:\n{}",
+            bday.get_ics()
+        );
+
+        // Regenerating from the same contact must yield the same etag,
+        // otherwise clients re-download the event on every sync.
+        let vcard = AddressObject::from_vcf(vcf.to_string()).unwrap();
+        let bday_again = vcard.get_birthday_object().unwrap().unwrap();
+        assert_eq!(bday.get_etag(), bday_again.get_etag());
     }
 }
