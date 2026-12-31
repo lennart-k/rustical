@@ -36,8 +36,6 @@ use crate::routes::{
     timezones::route_timezones,
     user::{route_get_home, route_root, route_user_named},
 };
-#[cfg(not(feature = "dev"))]
-use assets::{Assets, EmbedService};
 
 pub fn frontend_router<
     AP: AuthenticationProvider,
@@ -90,13 +88,9 @@ pub fn frontend_router<
             get(route_timezones).head(route_timezones),
         );
 
-    #[cfg(not(feature = "dev"))]
-    let mut router = router.route_service("/assets/{*file}", EmbedService::<Assets>::default());
-    #[cfg(feature = "dev")]
-    let mut router = router.nest_service(
-        "/assets",
-        tower_http::services::ServeDir::new(concat!(env!("CARGO_MANIFEST_DIR"), "/public/assets")),
-    );
+    let asset_service =
+        tower_http::services::ServeDir::with_backend("/assets", crate::assets::Assets);
+    let mut router = router.nest_service("/assets", asset_service);
 
     if let Some(oidc_config) = oidc_config.clone() {
         router = router.nest(
