@@ -14,12 +14,14 @@ pub fn get_app(context: TestStoreContext) -> axum::Router {
         cal_store,
         principal_store,
         dav_push_store,
+        db,
         ..
     } = context;
 
     make_app(
         Arc::new(addr_store),
         Arc::new(cal_store),
+        Arc::new(rustical_store_sqlite::SqliteCalendarShareStore::new(db)),
         Arc::new(dav_push_store),
         Arc::new(principal_store),
         FrontendConfig {

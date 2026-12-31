@@ -12,7 +12,7 @@ use http::{Method, StatusCode};
 use routes::{addressbooks::route_addressbooks, calendars::route_calendars};
 use rustical_oidc::{OidcConfig, OidcServiceConfig, oidc_router};
 use rustical_store::{
-    AddressbookStore, CalendarStore, PrefixedCalendarStore,
+    AddressbookStore, CalendarShareStore, CalendarStore, PrefixedCalendarStore,
     auth::{AuthenticationProvider, middleware::AuthenticationLayer},
 };
 use std::sync::Arc;
@@ -38,16 +38,19 @@ use crate::routes::{
 };
 #[cfg(not(feature = "dev"))]
 use assets::{Assets, EmbedService};
+pub use routes::share::share_router;
 
 pub fn frontend_router<
     AP: AuthenticationProvider,
     CS: CalendarStore,
     AS: AddressbookStore + PrefixedCalendarStore,
+    SS: CalendarShareStore,
 >(
     prefix: &'static str,
     auth_provider: Arc<AP>,
     cal_store: Arc<CS>,
     addr_store: Arc<AS>,
+    share_store: Arc<SS>,
     frontend_config: FrontendConfig,
     oidc_config: Option<OidcConfig>,
 ) -> Router {
@@ -63,7 +66,15 @@ pub fn frontend_router<
         )
         // Calendar
         .route("/{user}/calendar", get(route_calendars::<CS>))
-        .route("/{user}/calendar/{calendar}", get(route_calendar::<CS>))
+        .route("/{user}/calendar/{calendar}", get(route_calendar::<CS, SS>))
+        .route(
+            "/{user}/calendar/{calendar}/share",
+            post(routes::share::create_share::<SS>),
+        )
+        .route(
+            "/{user}/calendar/{calendar}/share/{id}/delete",
+            post(routes::share::delete_share::<SS>),
+        )
         .route(
             "/{user}/calendar/{calendar}/restore",
             post(route_calendar_restore::<CS>),
@@ -118,6 +129,7 @@ pub fn frontend_router<
         .layer(Extension(auth_provider))
         .layer(Extension(cal_store))
         .layer(Extension(addr_store))
+        .layer(Extension(share_store))
         .layer(Extension(frontend_config))
         .layer(Extension(oidc_config));
 

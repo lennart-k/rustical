@@ -9,8 +9,11 @@ use config::{DataStoreConfig, SqliteDataStoreConfig};
 use provided_listeners::ProvidedListeners;
 use rustical_dav_push::{DavPushService, DavPushStore, VapidStore};
 use rustical_store::auth::AuthenticationProvider;
-use rustical_store::{AddressbookStore, CalendarStore, CollectionOperation, PrefixedCalendarStore};
+use rustical_store::{
+    AddressbookStore, CalendarShareStore, CalendarStore, CollectionOperation, PrefixedCalendarStore,
+};
 use rustical_store_sqlite::SqliteAddressbookStore;
+use rustical_store_sqlite::SqliteCalendarShareStore;
 use rustical_store_sqlite::SqliteCalendarStore;
 use rustical_store_sqlite::SqlitePrincipalStore;
 use rustical_store_sqlite::{SqliteDavPushStore, create_db_pool};
@@ -62,6 +65,7 @@ pub async fn get_data_stores(
 ) -> Result<(
     Arc<impl AddressbookStore + PrefixedCalendarStore>,
     Arc<impl CalendarStore>,
+    Arc<impl CalendarShareStore>,
     Arc<impl DavPushStore>,
     Arc<impl AuthenticationProvider>,
     Receiver<CollectionOperation>,
@@ -90,6 +94,7 @@ pub async fn get_data_stores(
                 cal_store.repair_orphans().await?;
             }
             let dav_push_store = Arc::new(SqliteDavPushStore::new(db.clone()));
+            let share_store = Arc::new(SqliteCalendarShareStore::new(db.clone()));
             // Run key generation in advance to populate local cache
             dav_push_store.initialise().await?;
             let principal_store = Arc::new(SqlitePrincipalStore::new(db));
@@ -103,6 +108,7 @@ pub async fn get_data_stores(
             (
                 addressbook_store,
                 cal_store,
+                share_store,
                 dav_push_store,
                 principal_store,
                 recv,
@@ -122,7 +128,7 @@ pub async fn cmd_serve(
         setup_tracing(&config.tracing);
     }
 
-    let (addr_store, cal_store, dav_push_store, principal_store, update_recv) =
+    let (addr_store, cal_store, share_store, dav_push_store, principal_store, update_recv) =
         get_data_stores(!args.no_migrations, &config.data_store).await?;
 
     if config.dav_push.enabled {
@@ -145,6 +151,7 @@ pub async fn cmd_serve(
     let app = make_app(
         addr_store.clone(),
         cal_store.clone(),
+        share_store.clone(),
         dav_push_store.clone(),
         principal_store.clone(),
         config.frontend.clone(),

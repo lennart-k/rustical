@@ -1,0 +1,7 @@
+DROP TRIGGER revoke_birthday_shares_on_addressbook_trash;
+DROP TRIGGER revoke_birthday_shares_on_addressbook_delete;
+DROP TRIGGER revoke_birthday_shares_on_trash;
+DROP TRIGGER revoke_birthday_shares_on_delete;
+DROP TRIGGER revoke_calendar_shares_on_trash;
+DROP TRIGGER revoke_calendar_shares_on_delete;
+DROP TABLE calendar_shares;
