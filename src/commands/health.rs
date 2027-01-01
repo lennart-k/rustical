@@ -10,13 +10,19 @@ pub struct HealthArgs {}
 #[allow(clippy::missing_errors_doc, clippy::missing_panics_doc)]
 pub async fn cmd_health(http_config: HttpConfig, _health_args: HealthArgs) -> anyhow::Result<()> {
     let bind_config = http_config.bind_config()?;
+    #[cfg_attr(not(unix), allow(unused_mut))]
     let mut client_builder = reqwest::ClientBuilder::new();
 
     let address = match bind_config {
         HttpBindConfig::Tcp(address) => address,
+        #[cfg(unix)]
         HttpBindConfig::Unix(path) => {
             client_builder = client_builder.unix_socket(path);
             "rustical".to_string()
+        }
+        #[cfg(not(unix))]
+        HttpBindConfig::Unix(_) => {
+            anyhow::bail!("Unix domain sockets are not supported on this platform");
         }
     };
     let client = client_builder.build()?;

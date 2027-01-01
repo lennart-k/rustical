@@ -6,6 +6,7 @@ use axum::ServiceExt;
 use axum::extract::Request;
 use clap::{Parser, Subcommand};
 use config::{DataStoreConfig, SqliteDataStoreConfig};
+#[cfg(unix)]
 use provided_listeners::ProvidedListeners;
 use rustical_dav_push::{DavPushService, DavPushStore, VapidStore};
 use rustical_store::auth::AuthenticationProvider;
@@ -15,7 +16,9 @@ use rustical_store_sqlite::SqliteCalendarStore;
 use rustical_store_sqlite::SqlitePrincipalStore;
 use rustical_store_sqlite::{SqliteDavPushStore, create_db_pool};
 use setup_tracing::setup_tracing;
+#[cfg(unix)]
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::fs::FileTypeExt;
 use std::sync::Arc;
 use tokio::sync::Notify;
@@ -159,6 +162,7 @@ pub async fn cmd_serve(
         NormalizePathLayer::trim_trailing_slash().layer(app),
     );
 
+    #[cfg(unix)]
     let mut provided_listeners = ProvidedListeners::from_env()?;
     if let Some(trash_retention_days) = config.maintenance.trash_retention_days {
         tokio::spawn(tasks::cleanup_trashed_calendar_entities(
@@ -171,9 +175,12 @@ pub async fn cmd_serve(
     let bind_config = config.http.bind_config()?;
     let serve_task = match bind_config {
         HttpBindConfig::Tcp(address) => {
+            #[cfg(unix)]
             let listener = provided_listeners
                 .tcp_tokio_resolved_or_bind(&address)
                 .await?;
+            #[cfg(not(unix))]
+            let listener = tokio::net::TcpListener::bind(&address).await?;
 
             tokio::spawn(async move {
                 info!("RustiCal serving on http://{address}");
@@ -187,25 +194,9 @@ pub async fn cmd_serve(
             })
         }
 
+        #[cfg(unix)]
         HttpBindConfig::Unix(path) => {
-            let listener = if let Some(listener) = provided_listeners.unix_tokio(path.as_path()) {
-                listener?
-            } else {
-                if path.exists() {
-                    let metadata = fs::metadata(&path)?;
-                    if metadata.file_type().is_socket() {
-                        // Only remove existing file if it's a socket
-                        fs::remove_file(&path)?;
-                    } else {
-                        return Err(anyhow!(
-                            "Path {path} exists and is not a socket",
-                            path = path.display()
-                        ));
-                    }
-                }
-
-                tokio::net::UnixListener::bind(&path)?
-            };
+            let listener = bind_unix_listener(&path, &mut provided_listeners)?;
 
             tokio::spawn(async move {
                 info!("RustiCal serving on unix://{path}", path = path.display());
@@ -218,11 +209,43 @@ pub async fn cmd_serve(
                     .unwrap();
             })
         }
+
+        #[cfg(not(unix))]
+        HttpBindConfig::Unix(_) => {
+            return Err(anyhow!(
+                "Unix domain sockets are not supported on this platform"
+            ));
+        }
     };
 
     serve_task.await?;
 
     Ok(())
+}
+
+#[cfg(unix)]
+fn bind_unix_listener(
+    path: &std::path::Path,
+    provided_listeners: &mut ProvidedListeners,
+) -> Result<tokio::net::UnixListener> {
+    if let Some(listener) = provided_listeners.unix_tokio(path) {
+        return Ok(listener?);
+    }
+
+    if path.exists() {
+        let metadata = fs::metadata(path)?;
+        if metadata.file_type().is_socket() {
+            // Only remove existing file if it's a socket
+            fs::remove_file(path)?;
+        } else {
+            return Err(anyhow!(
+                "Path {path} exists and is not a socket",
+                path = path.display()
+            ));
+        }
+    }
+
+    Ok(tokio::net::UnixListener::bind(path)?)
 }
 
 async fn shutdown_signal() -> () {
