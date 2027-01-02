@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM calendarobjects WHERE (principal, cal_id, uid) = (?, ?, ?) AND id != ? AND deleted_at IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "57d68af5ddd9b8b13ca21f15023240756b7263d14f50340302cf0ea096b6fc14"
+}
