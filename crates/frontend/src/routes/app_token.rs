@@ -11,6 +11,7 @@ use axum_extra::TypedHeader;
 use headers::{ContentType, HeaderMapExt, Host};
 use http::{HeaderValue, StatusCode, header};
 use rand::{RngExt, distr::Alphanumeric};
+use rustical_csrf::CsrfToken;
 use rustical_dav::rfc_3986_percent_encode;
 use rustical_store::auth::{AuthenticationProvider, Principal};
 use serde::Deserialize;
@@ -38,6 +39,7 @@ pub struct PostAppTokenForm {
     name: String,
     #[serde(default)]
     apple: bool,
+    csrf: CsrfToken,
 }
 
 pub async fn route_post_app_token<AP: AuthenticationProvider>(
@@ -45,8 +47,12 @@ pub async fn route_post_app_token<AP: AuthenticationProvider>(
     Extension(auth_provider): Extension<Arc<AP>>,
     Path(user_id): Path<String>,
     TypedHeader(host): TypedHeader<Host>,
-    Form(PostAppTokenForm { apple, name }): Form<PostAppTokenForm>,
+    csrf_token: CsrfToken,
+    Form(PostAppTokenForm { apple, name, csrf }): Form<PostAppTokenForm>,
 ) -> Result<Response, rustical_store::Error> {
+    if csrf != csrf_token {
+        return Ok((StatusCode::UNAUTHORIZED, "csrf tokens do not match").into_response());
+    }
     if name.is_empty() {
         return Ok((StatusCode::BAD_REQUEST, "empty app name").into_response());
     }
@@ -93,12 +99,22 @@ pub async fn route_post_app_token<AP: AuthenticationProvider>(
     }
 }
 
+#[derive(Debug, Clone, Deserialize)]
+pub struct DeleteAppTokenForm {
+    csrf: CsrfToken,
+}
+
 pub async fn route_delete_app_token<AP: AuthenticationProvider>(
     user: Principal,
     Extension(auth_provider): Extension<Arc<AP>>,
     Path((user_id, token_id)): Path<(String, String)>,
-) -> Result<Redirect, rustical_store::Error> {
+    csrf_token: CsrfToken,
+    Form(form): Form<DeleteAppTokenForm>,
+) -> Result<Response, rustical_store::Error> {
+    if form.csrf != csrf_token {
+        return Ok((StatusCode::UNAUTHORIZED, "csrf tokens do not match").into_response());
+    }
     assert_eq!(user_id, user.id);
     auth_provider.remove_app_token(&user.id, &token_id).await?;
-    Ok(Redirect::to("/frontend/user"))
+    Ok(Redirect::to("/frontend/user").into_response())
 }

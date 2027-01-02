@@ -58,6 +58,7 @@
       <div class="actions">
         <form action="/frontend/user/{{ addressbook.principal }}/addressbook/{{ addressbook.id}}/restore"
           method="POST" class="restore-form">
+          <input type="hidden" name="csrf" value="{{ csrf_token }}" />
           <button type="submit">Restore</button>
         </form>
         <delete-button href="/carddav/principal/{{ addressbook.principal }}/{{ addressbook.id }}"></delete-button>

@@ -5,6 +5,7 @@ use askama::Template;
 use askama_web::WebTemplate;
 use axum::{Extension, extract::Path, response::IntoResponse};
 use http::StatusCode;
+use rustical_csrf::CsrfToken;
 use rustical_store::{Calendar, CalendarStore, CollectionMetadata, auth::Principal};
 
 impl Section for CalendarsSection {
@@ -19,12 +20,14 @@ pub struct CalendarsSection {
     pub user: Principal,
     pub calendars: Vec<(CollectionMetadata, Calendar)>,
     pub deleted_calendars: Vec<(CollectionMetadata, Calendar)>,
+    pub csrf_token: String,
 }
 
 pub async fn route_calendars<CS: CalendarStore>(
     Path(user_id): Path<String>,
     Extension(cal_store): Extension<Arc<CS>>,
     user: Principal,
+    CsrfToken(csrf_token): CsrfToken,
 ) -> impl IntoResponse {
     if user_id != user.id {
         return StatusCode::UNAUTHORIZED.into_response();
@@ -67,6 +70,7 @@ pub async fn route_calendars<CS: CalendarStore>(
             user: user.clone(),
             calendars: calendar_infos,
             deleted_calendars: deleted_calendar_infos,
+            csrf_token,
         },
         user,
     }

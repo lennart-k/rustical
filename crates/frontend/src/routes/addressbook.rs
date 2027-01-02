@@ -3,14 +3,16 @@ use std::sync::Arc;
 use askama::Template;
 use askama_web::WebTemplate;
 use axum::{
-    Extension,
+    Extension, Form,
     extract::Path,
     response::{IntoResponse, Redirect, Response},
 };
 use axum_extra::TypedHeader;
 use headers::Referer;
 use http::StatusCode;
+use rustical_csrf::CsrfToken;
 use rustical_store::{Addressbook, AddressbookStore, auth::Principal};
+use serde::Deserialize;
 
 use crate::pages::DefaultLayoutData;
 
@@ -42,12 +44,22 @@ pub async fn route_addressbook<AS: AddressbookStore>(
     .into_response())
 }
 
+#[derive(Clone, Deserialize)]
+pub struct AddressbookRestoreForm {
+    csrf: CsrfToken,
+}
+
 pub async fn route_addressbook_restore<AS: AddressbookStore>(
     Path((owner, addressbook_id)): Path<(String, String)>,
     Extension(store): Extension<Arc<AS>>,
     user: Principal,
     referer: Option<TypedHeader<Referer>>,
+    csrf_token: CsrfToken,
+    Form(form): Form<AddressbookRestoreForm>,
 ) -> Result<Response, rustical_store::Error> {
+    if form.csrf != csrf_token {
+        return Ok((StatusCode::UNAUTHORIZED, "csrf tokens do not match").into_response());
+    }
     if !user.is_principal(&owner) {
         return Ok(StatusCode::UNAUTHORIZED.into_response());
     }

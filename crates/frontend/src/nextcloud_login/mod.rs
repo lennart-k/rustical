@@ -3,6 +3,7 @@ use axum::routing::{get, post};
 use axum::{Extension, Router, middleware};
 use chrono::{DateTime, Utc};
 use routes::{get_nextcloud_flow, post_nextcloud_flow, post_nextcloud_login, post_nextcloud_poll};
+use rustical_csrf::add_csrf_token;
 use rustical_store::auth::AuthenticationProvider;
 use rustical_store::auth::middleware::AuthenticationLayer;
 use serde::{Deserialize, Serialize};
@@ -56,6 +57,7 @@ pub fn nextcloud_login_router<AP: AuthenticationProvider>(auth_provider: Arc<AP>
             get(get_nextcloud_flow).post(post_nextcloud_flow),
         )
         .route("/", post(post_nextcloud_login))
+        .layer(axum::middleware::from_fn(add_csrf_token))
         .layer(Extension(nextcloud_flows))
         .layer(Extension(auth_provider.clone()))
         .layer(AuthenticationLayer::new(auth_provider))

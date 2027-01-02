@@ -1617,6 +1617,7 @@ var GenerateAppTokenForm = class GenerateAppTokenForm extends i$2 {
 	render() {
 		return b`
       <form method="POST" action=${`/frontend/user/${this.user}/app_token`} @submit=${this.onSubmit} ${n(this.form)}>
+        <input type="hidden" name="csrf" required value=${this.csrf} />
         <input type="text" name="name" placeholder="App name" required />
         <div class="generate-actions">
           <button type="submit" class="primary">Generate</button>
@@ -1639,6 +1640,7 @@ var GenerateAppTokenForm = class GenerateAppTokenForm extends i$2 {
 };
 __decorate([n$3()], GenerateAppTokenForm.prototype, "user", void 0);
 __decorate([n$3()], GenerateAppTokenForm.prototype, "token", void 0);
+__decorate([n$3()], GenerateAppTokenForm.prototype, "csrf", void 0);
 __decorate([n$3()], GenerateAppTokenForm.prototype, "uaApple", void 0);
 GenerateAppTokenForm = __decorate([t$2("generate-app-token-form")], GenerateAppTokenForm);
 export { CreateAddressbookForm, CreateBirthdayCalendarForm, CreateCalendarForm, DeleteButton, EditAddressbookForm, EditCalendarForm, GenerateAppTokenForm, ImportAddressbookForm, ImportCalendarForm };

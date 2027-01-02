@@ -13,6 +13,7 @@ use axum_extra::TypedHeader;
 use chrono::{Duration, Utc};
 use headers::{HeaderMapExt, Host, UserAgent};
 use http::{HeaderMap, StatusCode};
+use rustical_csrf::CsrfToken;
 use rustical_store::auth::{AuthenticationProvider, Principal};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -101,6 +102,7 @@ pub async fn post_nextcloud_poll<AP: AuthenticationProvider>(
 struct NextcloudLoginPage {
     username: String,
     app_name: String,
+    csrf_token: String,
 }
 
 impl DefaultLayoutData for NextcloudLoginPage {
@@ -114,12 +116,14 @@ pub async fn get_nextcloud_flow(
     Extension(state): Extension<Arc<NextcloudFlows>>,
     Path(flow_id): Path<String>,
     user: Principal,
+    CsrfToken(csrf_token): CsrfToken,
 ) -> Result<Response, rustical_store::Error> {
     if let Some(flow) = state.flows.read().await.get(&flow_id) {
         Ok(Html(
             NextcloudLoginPage {
                 username: user.displayname.unwrap_or(user.id),
                 app_name: flow.app_name.clone(),
+                csrf_token,
             }
             .render()
             .unwrap(),
@@ -133,6 +137,7 @@ pub async fn get_nextcloud_flow(
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct NextcloudAuthorizeForm {
     app_name: String,
+    csrf: CsrfToken,
 }
 
 #[derive(Template)]
@@ -154,8 +159,12 @@ pub async fn post_nextcloud_flow(
     Extension(state): Extension<Arc<NextcloudFlows>>,
     Path(flow_id): Path<String>,
     TypedHeader(host): TypedHeader<Host>,
+    csrf_token: CsrfToken,
     Form(form): Form<NextcloudAuthorizeForm>,
 ) -> Result<Response, rustical_store::Error> {
+    if form.csrf != csrf_token {
+        return Ok((StatusCode::UNAUTHORIZED, "csrf tokens do not match").into_response());
+    }
     if let Some(flow) = state.flows.write().await.get_mut(&flow_id) {
         flow.app_name = form.app_name;
         flow.response = Some(NextcloudSuccessResponse {

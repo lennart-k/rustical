@@ -3657,6 +3657,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustical_csrf"
+version = "0.21.0"
+dependencies = [
+ "axum",
+ "axum-extra",
+ "futures-core",
+ "headers",
+ "hex",
+ "http",
+ "rand 0.10.5",
+ "rustical_ical",
+ "rustical_store",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.27",
+ "tokio",
+ "tower",
+ "tower-sessions",
+ "tracing",
+]
+
+[[package]]
 name = "rustical_dav"
 version = "0.21.0"
 dependencies = [
@@ -3730,6 +3752,7 @@ dependencies = [
  "percent-encoding",
  "rand 0.10.5",
  "rust-embed",
+ "rustical_csrf",
  "rustical_dav",
  "rustical_ical",
  "rustical_oidc",

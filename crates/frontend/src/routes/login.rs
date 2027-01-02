@@ -9,6 +9,7 @@ use axum::{
 use axum_extra::TypedHeader;
 use headers::Host;
 use http::StatusCode;
+use rustical_csrf::CsrfToken;
 use rustical_store::auth::AuthenticationProvider;
 use serde::Deserialize;
 use std::sync::Arc;
@@ -22,6 +23,7 @@ struct LoginPage<'a> {
     redirect_uri: Option<String>,
     oidc_data: Option<OidcProviderData<'a>>,
     allow_password_login: bool,
+    csrf_token: String,
 }
 
 impl DefaultLayoutData for LoginPage<'_> {
@@ -45,6 +47,7 @@ pub async fn route_get_login(
     Query(GetLoginQuery { redirect_uri }): Query<GetLoginQuery>,
     Extension(config): Extension<FrontendConfig>,
     Extension(oidc_config): Extension<Option<OidcConfig>>,
+    CsrfToken(csrf_token): CsrfToken,
 ) -> Response {
     let oidc_data = oidc_config
         .as_ref()
@@ -57,6 +60,7 @@ pub async fn route_get_login(
         redirect_uri,
         allow_password_login: config.allow_password_login,
         oidc_data,
+        csrf_token,
     }
     .into_response()
 }
@@ -66,6 +70,7 @@ pub struct PostLoginForm {
     username: String,
     password: String,
     redirect_uri: Option<String>,
+    csrf: CsrfToken,
 }
 
 // #[instrument(skip(password, auth_provider, config))]
@@ -74,14 +79,19 @@ pub async fn route_post_login<AP: AuthenticationProvider>(
     Extension(config): Extension<FrontendConfig>,
     session: Session,
     TypedHeader(host): TypedHeader<Host>,
+    csrf_token: CsrfToken,
     Form(PostLoginForm {
         username,
         password,
         redirect_uri,
+        csrf,
     }): Form<PostLoginForm>,
 ) -> Response {
     if !config.allow_password_login {
         return StatusCode::METHOD_NOT_ALLOWED.into_response();
+    }
+    if csrf != csrf_token {
+        return (StatusCode::UNAUTHORIZED, "csrf tokens do not match").into_response();
     }
     let default_redirect = "/frontend/user".to_string();
     // Ensure that redirect_uri never goes cross-origin

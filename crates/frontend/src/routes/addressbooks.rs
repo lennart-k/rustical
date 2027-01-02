@@ -2,6 +2,7 @@ use askama::Template;
 use askama_web::WebTemplate;
 use axum::{Extension, extract::Path, response::IntoResponse};
 use http::StatusCode;
+use rustical_csrf::CsrfToken;
 use rustical_store::{
     Addressbook, AddressbookStore, Calendar, CollectionMetadata, PrefixedCalendarStore,
     auth::Principal,
@@ -22,12 +23,14 @@ pub struct AddressbooksSection {
     pub user: Principal,
     pub addressbooks: Vec<(CollectionMetadata, Option<Calendar>, Addressbook)>,
     pub deleted_addressbooks: Vec<(CollectionMetadata, Option<Calendar>, Addressbook)>,
+    pub csrf_token: String,
 }
 
 pub async fn route_addressbooks<AS: AddressbookStore + PrefixedCalendarStore>(
     Path(user_id): Path<String>,
     Extension(addr_store): Extension<Arc<AS>>,
     user: Principal,
+    CsrfToken(csrf_token): CsrfToken,
 ) -> impl IntoResponse {
     if user_id != user.id {
         return StatusCode::UNAUTHORIZED.into_response();
@@ -90,6 +93,7 @@ pub async fn route_addressbooks<AS: AddressbookStore + PrefixedCalendarStore>(
             user: user.clone(),
             addressbooks: addressbook_infos,
             deleted_addressbooks: deleted_addressbook_infos,
+            csrf_token,
         },
         user,
     }

@@ -10,6 +10,9 @@ export class GenerateAppTokenForm extends LitElement {
   
   @property()
   token: string
+  
+  @property()
+  csrf: string
 
   @property()
   uaApple: boolean = navigator.userAgent.includes('Apple') || navigator.userAgent.includes('macOS') || navigator.userAgent.includes('Macintosh')
@@ -48,6 +51,7 @@ export class GenerateAppTokenForm extends LitElement {
   override render() {
     return html`
       <form method="POST" action=${`/frontend/user/${this.user}/app_token`} @submit=${this.onSubmit} ${ref(this.form)}>
+        <input type="hidden" name="csrf" required value=${this.csrf} />
         <input type="text" name="name" placeholder="App name" required />
         <div class="generate-actions">
           <button type="submit" class="primary">Generate</button>
