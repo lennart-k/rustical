@@ -19,6 +19,8 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tracing::instrument;
 
+const MAX_FLOWS: usize = 1000;
+
 pub async fn post_nextcloud_login(
     Extension(state): Extension<Arc<NextcloudFlows>>,
     TypedHeader(host): TypedHeader<Host>,
@@ -27,12 +29,20 @@ pub async fn post_nextcloud_login(
     let flow_id = uuid::Uuid::new_v4().to_string();
     let token = uuid::Uuid::new_v4().to_string();
 
-    let app_name = headers
+    let mut app_name = headers
         .typed_get::<UserAgent>()
         .map_or_else(|| "Unnamed Client".to_owned(), |ua| ua.to_string());
+    // Truncate to prevent memory exhaustion
+    app_name.truncate(100);
+    app_name.shrink_to_fit();
 
     {
         let mut flows = state.flows.write().await;
+        // To protect ourselves from memory exhaustion by unauthenticated clients we simply clear the outstanding flows.
+        // While certainly not elegant, this only acts as a last line of defence.
+        if flows.len() >= MAX_FLOWS {
+            flows.clear();
+        }
         // Flows must not last longer than 10 minutes
         // We also enforce that condition here to prevent a memory leak where unpolled flows would
         // never be cleaned up
