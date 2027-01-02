@@ -7,7 +7,7 @@ use rstest::rstest;
 use rustical_store_sqlite::tests::{TestStoreContext, test_store_context};
 use tower::ServiceExt;
 
-mod addressbook;
+pub mod addressbook;
 mod addressbook_import;
 
 #[rstest]

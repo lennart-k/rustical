@@ -7,7 +7,7 @@ use rstest::rstest;
 use rustical_store_sqlite::tests::{TestStoreContext, test_store_context};
 use tower::ServiceExt;
 
-mod calendar;
+pub mod calendar;
 mod calendar_import;
 mod calendar_put;
 mod calendar_report;
