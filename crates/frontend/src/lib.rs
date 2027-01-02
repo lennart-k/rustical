@@ -10,6 +10,7 @@ use axum::{
 use headers::{ContentType, HeaderMapExt};
 use http::{Method, StatusCode};
 use routes::{addressbooks::route_addressbooks, calendars::route_calendars};
+use rustical_csrf::add_csrf_token;
 use rustical_oidc::{OidcConfig, OidcServiceConfig, oidc_router};
 use rustical_store::{
     AddressbookStore, CalendarStore, PrefixedCalendarStore,
@@ -108,6 +109,7 @@ pub fn frontend_router<
     }
 
     router = router
+        .layer(axum::middleware::from_fn(add_csrf_token))
         .layer(AuthenticationLayer::new(auth_provider.clone()))
         .layer(Extension(auth_provider))
         .layer(Extension(cal_store))

@@ -42,6 +42,7 @@ rustical_frontend = { path = "./crates/frontend/" }
 rustical_xml = { path = "./crates/xml/" }
 rustical_oidc = { path = "./crates/oidc/" }
 rustical_ical = { path = "./crates/ical/" }
+rustical_csrf = { path = "./crates/csrf/" }
 
 base64ct = "1.8"
 pbkdf2 = { version = "0.13", features = ["phc"] }

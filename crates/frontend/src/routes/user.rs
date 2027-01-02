@@ -11,6 +11,7 @@ use axum::{
 use axum_extra::TypedHeader;
 use headers::{HeaderMapExt, Host, UserAgent};
 use http::{HeaderMap, StatusCode};
+use rustical_csrf::CsrfToken;
 use rustical_store::auth::{AppToken, AuthenticationProvider, Principal};
 
 impl Section for ProfileSection {
@@ -25,6 +26,7 @@ pub struct ProfileSection {
     pub user: Principal,
     pub app_tokens: Vec<AppToken>,
     pub davx5_hostname: Option<String>,
+    pub csrf_token: String,
 }
 
 pub async fn route_user_named<AP: AuthenticationProvider>(
@@ -33,6 +35,7 @@ pub async fn route_user_named<AP: AuthenticationProvider>(
     TypedHeader(host): TypedHeader<Host>,
     user: Principal,
     headers: HeaderMap,
+    CsrfToken(csrf_token): CsrfToken,
 ) -> impl IntoResponse {
     if user_id != user.id {
         return StatusCode::UNAUTHORIZED.into_response();
@@ -47,6 +50,7 @@ pub async fn route_user_named<AP: AuthenticationProvider>(
             user: user.clone(),
             app_tokens: auth_provider.get_app_tokens(&user.id).await.unwrap(),
             davx5_hostname,
+            csrf_token,
         },
         user,
     }

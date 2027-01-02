@@ -38,6 +38,7 @@
       </td>
       <td>
         <form action="/frontend/user/{{ user.id }}/app_token/{{ app_token.id }}/delete" method="POST">
+          <input type="hidden" name="csrf" value="{{ csrf_token }}" />
           <button type="submit" class="delete">Delete</button>
         </form>
       </td>
@@ -46,7 +47,7 @@
   </tbody>
 </table>
 
-<generate-app-token-form user="{{ user.id }}" />
+<generate-app-token-form user="{{ user.id }}" csrf="{{ csrf_token }}" />
 
 {% if let Some(hostname) = davx5_hostname %}
 <a href="intent://{{ hostname | urlencode }}#Intent;action=android.intent.action.VIEW;component=at.bitfire.davdroid.ui.setup.LoginActivity;scheme=davx5;package=at.bitfire.davdroid;S.loginFlow=1;end">Configure in DAVx5</a>

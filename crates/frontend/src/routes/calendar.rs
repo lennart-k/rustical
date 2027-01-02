@@ -2,14 +2,16 @@ use crate::pages::DefaultLayoutData;
 use askama::Template;
 use askama_web::WebTemplate;
 use axum::{
-    Extension,
+    Extension, Form,
     extract::Path,
     response::{IntoResponse, Redirect, Response},
 };
 use axum_extra::TypedHeader;
 use headers::Referer;
 use http::StatusCode;
+use rustical_csrf::CsrfToken;
 use rustical_store::{Calendar, CalendarStore, auth::Principal};
+use serde::Deserialize;
 use std::sync::Arc;
 
 #[derive(Template, WebTemplate)]
@@ -40,12 +42,22 @@ pub async fn route_calendar<C: CalendarStore>(
     .into_response())
 }
 
+#[derive(Clone, Deserialize)]
+pub struct CalendarRestoreForm {
+    csrf: CsrfToken,
+}
+
 pub async fn route_calendar_restore<CS: CalendarStore>(
     Path((owner, cal_id)): Path<(String, String)>,
     Extension(store): Extension<Arc<CS>>,
     user: Principal,
     referer: Option<TypedHeader<Referer>>,
+    csrf_token: CsrfToken,
+    Form(form): Form<CalendarRestoreForm>,
 ) -> Result<Response, rustical_store::Error> {
+    if form.csrf != csrf_token {
+        return Ok((StatusCode::UNAUTHORIZED, "csrf tokens do not match").into_response());
+    }
     if !user.is_principal(&owner) {
         return Ok(StatusCode::UNAUTHORIZED.into_response());
     }

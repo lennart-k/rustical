@@ -138,12 +138,25 @@ async fn test_initial_setup() {
             .cookie_store(true)
             .build()
             .unwrap();
+        let csrf_token = {
+            // Acquire CSRF token
+            let url = origin.clone() + "/frontend/login";
+            let resp = client.get(&url).send().await.unwrap();
+            assert_eq!(resp.status(), StatusCode::OK);
+            resp.headers()
+                .get("x-csrf-token")
+                .unwrap()
+                .to_str()
+                .unwrap()
+                .to_owned()
+        };
         {
             // Log in to the frontend
             let url = origin.clone() + "/frontend/login";
             let mut form = HashMap::new();
             form.insert("username", "user");
             form.insert("password", "pass");
+            form.insert("csrf", &csrf_token);
             let resp = client
                 .request(Method::POST, &url)
                 .form(&form)
@@ -173,6 +186,7 @@ async fn test_initial_setup() {
             let url = origin.clone() + "/frontend/user/user/app_token";
             let mut form = HashMap::new();
             form.insert("name", "Test Token");
+            form.insert("csrf", &csrf_token);
             let resp = client
                 .request(Method::POST, &url)
                 .form(&form)
@@ -321,12 +335,25 @@ async fn test_principal_impersonation() {
             .cookie_store(true)
             .build()
             .unwrap();
+        let csrf_token = {
+            // Acquire CSRF token
+            let url = origin.clone() + "/frontend/login";
+            let resp = client.get(&url).send().await.unwrap();
+            assert_eq!(resp.status(), StatusCode::OK);
+            resp.headers()
+                .get("x-csrf-token")
+                .unwrap()
+                .to_str()
+                .unwrap()
+                .to_owned()
+        };
         {
             // Log in to the frontend
             let url = origin.clone() + "/frontend/login";
             let mut form = HashMap::new();
             form.insert("username", "user");
             form.insert("password", "pass");
+            form.insert("csrf", &csrf_token);
             let resp = client
                 .request(Method::POST, &url)
                 .form(&form)
@@ -356,6 +383,7 @@ async fn test_principal_impersonation() {
             let url = origin.clone() + "/frontend/user/user/app_token";
             let mut form = HashMap::new();
             form.insert("name", "Test Token");
+            form.insert("csrf", &csrf_token);
             let resp = client
                 .request(Method::POST, &url)
                 .form(&form)
