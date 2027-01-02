@@ -111,7 +111,8 @@ tower-http = { version = "0.7", features = [
   "trace",
   "normalize-path",
   "catch-panic",
-  "fs"
+  "fs",
+  "set-header"
 ] }
 percent-encoding = "2.3"
 chrono-tz = "0.10"

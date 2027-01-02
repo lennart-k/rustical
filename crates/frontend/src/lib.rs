@@ -25,6 +25,8 @@ pub mod nextcloud_login;
 mod oidc_user_store;
 pub(crate) mod pages;
 mod routes;
+mod security;
+pub use security::InstallSecurityHeaders;
 
 pub use config::FrontendConfig;
 use oidc_user_store::OidcUserStore;
@@ -115,7 +117,8 @@ pub fn frontend_router<
         .layer(Extension(cal_store))
         .layer(Extension(addr_store))
         .layer(Extension(frontend_config))
-        .layer(Extension(oidc_config));
+        .layer(Extension(oidc_config))
+        .install_security_layers();
 
     Router::new()
         .nest(prefix, router)

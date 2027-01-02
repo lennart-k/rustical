@@ -1,4 +1,4 @@
-use crate::unauthorized_handler;
+use crate::{InstallSecurityHeaders, unauthorized_handler};
 use axum::routing::{get, post};
 use axum::{Extension, Router, middleware};
 use chrono::{DateTime, Utc};
@@ -62,4 +62,5 @@ pub fn nextcloud_login_router<AP: AuthenticationProvider>(auth_provider: Arc<AP>
         .layer(Extension(auth_provider.clone()))
         .layer(AuthenticationLayer::new(auth_provider))
         .layer(middleware::from_fn(unauthorized_handler))
+        .install_security_layers()
 }
